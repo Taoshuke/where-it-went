@@ -4,6 +4,7 @@ import json
 import re
 import shutil
 import tempfile
+import tomllib
 import unittest
 from contextlib import redirect_stdout
 from datetime import date
@@ -11,11 +12,14 @@ from decimal import Decimal as D
 from pathlib import Path
 from unittest import mock
 
-from where_it_went import page, privacy
+from mcp import Client
+
+from where_it_went import lang, page, privacy
 from where_it_went.importers import boa_pdf, generic_csv, robinhood_csv
-from where_it_went.ledger import BookError, build, check_statements, drop_returned
+from where_it_went.ledger import BookError, build, check_statements, create, drop_returned
 from where_it_went.places import Places
-from where_it_went.rules import UNKNOWN, Rules
+from where_it_went.rules import HERE, UNKNOWN, Rules, toml
+from where_it_went.server import create_server
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = ROOT / "example"
@@ -29,6 +33,7 @@ class Temp(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.dir)
+        lang.use("zh")
 
     def file(self, name, text):
         p = self.dir / name
@@ -145,6 +150,10 @@ class Classifying(Temp):
     def test_personal_subcategory_and_typo(self):
         self.assertEqual(self.rules.sub("餐饮", "HARBOR BOOKS"), "快餐与售货机")
         self.assertEqual(self.rules.sub("餐饮", "SOME CAFE"), "餐馆与外卖")
+        # 给接住其余的那个子类加规则，别的商家不能受影响
+        self.file("rules.toml", '[subcategories."餐饮"]\n"餐馆与外卖" = [\'blue lantern\']\n')
+        mine = Rules(self.dir, [])
+        self.assertEqual([mine.sub("餐饮", d) for d in ("BLUE LANTERN", "SOME CAFE", "KFC")], ["餐馆与外卖", "餐馆与外卖", "快餐与售货机"])
         self.file("rules.toml", '[subcategories."餐饮"]\n"写错的名字" = [\'x\']\n')
         with self.assertRaisesRegex(ValueError, "写错的名字"):
             Rules(self.dir, [])
@@ -177,6 +186,36 @@ class Page(Temp):
         self.assertEqual(json.loads(re.search(r"const DATA=(\{.*?\});\n", html, re.S)[1]), data)
         self.assertNotRegex(html, r"__DATA__|/\*(STYLE|SCRIPT)\*/|https?://(?!www\.w3\.org)")
 
+    def test_english_page_has_no_chinese_left(self):
+        book = self.dir / "book"
+        shutil.copytree(ROOT / "example", book, ignore=shutil.ignore_patterns("output"))
+        zh = page.make(book)["data"]
+        en = page.make(book, "en")["data"]
+        self.assertEqual([(t[0], t[2], t[5]) for t in zh["tx"]], [(t[0], t[2], t[5]) for t in en["tx"]])
+        shown = [t[3] + t[4] for t in en["tx"]] + [en["names"].get(t[2], t[2]) for t in en["tx"]] + [a["name"] for a in en["accts"]] + [c["n"] + c["s"] for c in en["cities"]]
+        self.assertFalse([x for x in shown if re.search(r"[\u3000-\u9fff\uff00-\uffef]", x)])
+
+    def test_every_built_in_name_has_its_own_english(self):
+        common, names = toml(HERE / "common_rules.toml"), toml(HERE / "english.toml")["names"]
+        used = [*common["categories"], *common["merchants"], *(n for t in common["subcategories"].values() for n in t)]
+        self.assertFalse([n for n in used if re.search(r"[\u4e00-\u9fff]", n) and n not in names])
+        self.assertEqual(len(names), len(set(names.values())))
+
+    def test_english_book_and_rule_names(self):
+        book = self.dir / "book"
+        lang.use("en")
+        create(book)
+        self.assertEqual(toml(book / "accounts.toml")["language"], "en")
+        (book / "rules.toml").write_text('''[categories]
+"Dining" = ['joe']
+"餐饮" = ['ann']
+[subcategories."Dining"]
+"Fast food and vending" = ['joe']
+''', encoding="utf-8")
+        rules = Rules(book, [])
+        self.assertEqual([rules.classify(d, D(-1), "")[1] for d in ("JOE", "ANN")], ["餐饮", "餐饮"])
+        self.assertEqual(rules.sub("餐饮", "JOE"), "快餐与售货机")
+
     def test_private_check_finds_leaks(self):
         self.file("data/accounts.toml", 'owner = ["Alex Example"]\n[[accounts]]\nid = "a"\nname = "a"\nlast4 = "9731"\n')
         self.file("app.py", "x = 1\n")
@@ -184,6 +223,89 @@ class Page(Temp):
             self.assertEqual(privacy.check(self.dir, self.dir / "data"), 0)
             self.file("app.py", "x = 1\ncard = '9731'\n")
             self.assertEqual(privacy.check(self.dir, self.dir / "data"), 1)
+
+
+
+class Packaging(unittest.TestCase):
+    def test_package_never_takes_the_data_folder(self):
+        with open(ROOT / "pyproject.toml", "rb") as f:
+            targets = tomllib.load(f)["tool"]["hatch"]["build"]["targets"]
+        packed = targets["sdist"]["only-include"] + targets["wheel"]["packages"] + list(targets["wheel"]["force-include"])
+        self.assertFalse([p for p in packed if p.split("/")[0] == "data" or "output" in p or not (ROOT / p).exists()])
+
+
+class Agent(Temp, unittest.IsolatedAsyncioTestCase):
+    async def test_from_file_to_answer(self):
+        book = self.dir / "book"
+        good = self.file("good.csv", "Posted,Shop,Paid,Left\n2026-01-01,Qwxyz Hall,5.00,95.00\n2026-02-02,Walmart,1.50,93.50\n")
+        bad = self.file("bad.csv", "Posted,Shop,Paid,Left\n2026-03-01,Qwxyz Hall,5.00,88.50\n2026-03-02,Walmart,1.00,80.00\n")
+        options = {"columns": {"date": "Posted", "desc": "Shop", "paid": "Paid", "balance": "Left"}}
+        async with Client(create_server(book)) as client:
+            async def call(tool, fails=False, /, **args):
+                r = await client.call_tool(tool, args)
+                self.assertEqual(r.is_error, fails, r.content)
+                return r.content[0].text if fails else r.structured_content
+
+            await call("add_account", id="bank", name="Bank")
+            self.assertIn("Posted,Shop,Paid,Left", (await call("preview_file", path=str(good)))["head"])
+            added = await call("add_file", path=str(good), account="bank", options=options)
+            self.assertEqual((added["total"], [u["desc"] for u in added["unclassified"]]), (6.5, ["Qwxyz Hall"]))
+
+            def state(): return {p: p.read_bytes() for p in book.rglob("*") if p.is_file() and "output" not in p.parts}
+            before = state()
+            self.assertIn("余额对不上", await call("add_file", True, path=str(bad), account="bank"))
+            self.assertIn("已经在账本里", await call("add_file", True, path=str(good), account="bank"))
+            self.assertIn("没有交易受影响", await call("add_rule", True, match="nowhere", category="餐饮"))
+            self.assertEqual(state(), before)
+
+            self.assertEqual((await call("add_rule", match="Qwxyz", category="餐饮"))["unclassified"], [])
+            await call("add_rule", match="Qwxyz", category="超市与食品")
+            got = await call("spending", period="2026-01", category="超市与食品")
+            self.assertEqual((got["total"], got["count"]), (5.0, 1))
+            self.assertEqual((await call("add_rule", match="Qwxyz", category="不计入"))["total"], 1.5)
+
+
+    async def test_english_service_answers_in_english(self):
+        chinese = re.compile(r"[\u3000-\u9fff\uff00-\uffef]")
+        src = self.file("in/card.csv", "Date,What,Amount\n12/19/2026,SQ *BLUE LANTERN CHICAGO IL,-38.50\n12/15/2026,Payment Thank You-Mobile,310.00\n")
+        async with Client(create_server(self.dir / "book", "en")) as c:
+            said = [t.description for t in (await c.list_tools()).tools]
+            for tool, args in [
+                ("status", {}), ("preview_file", {"path": str(src)}), ("add_account", {"id": "card", "name": "Card", "last4": "0007"}),
+                ("add_file", {"path": str(src), "account": "card"}),
+                ("add_file", {"path": str(src), "account": "card", "options": {"columns": {"date": "Date", "desc": "What", "amount": "Amount"}, "date_format": "%m/%d/%Y"}}),
+                ("add_rule", {"match": "blue lantern", "category": "Food"}),
+                ("add_rule", {"match": "blue lantern", "category": "Dining", "subcategory": "Restaurants and takeout"}),
+                ("spending", {"category": "Dining", "group_by": "account"}), ("status", {}),
+            ]:
+                said.append(str((await c.call_tool(tool, args)).content))
+        self.assertFalse([x for x in said if chinese.search(x)])
+        self.assertIn("Card 0007", said[-2])
+        self.assertIn('"Dining"', (self.dir / "book/rules.toml").read_text(encoding="utf-8"))
+        self.assertFalse(chinese.search((self.dir / "book/output/transactions.csv").read_text(encoding="utf-8-sig")))
+
+    async def test_agent_reads_a_file_without_a_reader(self):
+        shot = self.file("in/wallet.png", "x")
+        rows = [{"date": "2026-12-02", "desc": "WAL-MART #1 HOUSTON TX", "amount": -20.10}, {"date": "2026-12-05", "desc": "AMAZON MKTPLACE", "amount": 5.05}]
+        async with Client(create_server(self.dir / "book")) as c:
+            async def call(tool, fails=False, /, **args):
+                r = await c.call_tool(tool, args)
+                self.assertEqual(r.is_error, fails, r.content)
+                return r.content[0].text if fails else r.structured_content
+            await call("add_account", id="wallet", name="Wallet")
+            self.assertIn("add_transactions", await call("preview_file", True, path=str(shot)))
+            self.assertIn("差 1.00", await call("add_transactions", True, account="wallet", transactions=rows, opening_balance=100, closing_balance=83.95))
+            self.assertFalse(list((self.dir / "book/statements").rglob("*.csv")))
+            made = await call("add_transactions", account="wallet", transactions=rows, opening_balance=100, closing_balance=84.95)
+            self.assertEqual((made["total"], made["balance_checked"]), (15.05, True))
+            await call("add_transactions", True, account="wallet", transactions=rows, opening_balance=100, closing_balance=84.95)
+            # 和已经收进来的有重叠时，重叠的只算一次
+            more = await call("add_transactions", account="wallet", transactions=[*rows[1:], {"date": "2026-12-09", "desc": "SHELL OIL", "amount": -30}])
+            self.assertEqual((more["total"], more["balance_checked"]), (45.05, False))
+            await call("add_rule", True, match="shell oil", category="水电燃气")
+            await call("add_rule", match="shell oil", category="水电燃气", new_category=True)
+            self.assertEqual((await call("spending", category="水电燃气"))["total"], 30)
+            self.assertIn("水电燃气", (await call("status"))["categories"])
 
 
 if __name__ == "__main__":

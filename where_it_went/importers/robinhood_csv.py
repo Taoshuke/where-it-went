@@ -2,6 +2,8 @@
 import csv
 from decimal import Decimal as D
 
+from ..lang import L
+
 
 def read(path, account, owner):
     with open(path, encoding="utf-8-sig", newline="") as f:
@@ -13,6 +15,6 @@ def read(path, account, owner):
         if not pending:
             balance += amount
             if balance != D(r["Balance"]):
-                raise ValueError(f"{path.name} 在 {r['Date']} 余额对不上：算得 {balance}，文件写 {r['Balance']}")
+                raise ValueError(L(f"{path.name} 在 {r['Date']} 余额对不上：算得 {balance}，文件写 {r['Balance']}", f"{path.name}: balance is off on {r['Date']}. Expected {balance}, the file says {r['Balance']}"))
         rows.append(dict(account=account, date=r["Date"], desc=r["Description"], amount=-amount, section="pending" if pending else r["Type"].lower()))
     return dict(rows=rows)

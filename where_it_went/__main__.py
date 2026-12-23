@@ -1,46 +1,57 @@
-"""命令入口：python -m where_it_went init / build / check-private"""
+"""命令入口：where-it-went demo / mcp / init / build，在仓库里也可以用 python -m where_it_went"""
 import argparse
-import csv
 import shutil
 import sys
+import webbrowser
 from pathlib import Path
 
-from . import page, privacy
-from .ledger import BookError, build
-from .rules import UNKNOWN
+from . import lang, page, privacy
+from .lang import L
+from .ledger import BookError, create
 
-ROOT = Path(__file__).resolve().parent.parent
-FIELDS = ["date", "account", "desc", "amount", "kind", "why"]
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+# 在仓库里运行时账本放在仓库的 data，装成命令后没有仓库，放在用户主目录
+IN_REPO = (ROOT / "pyproject.toml").exists()
+BOOK = ROOT / "data" if IN_REPO else Path.home() / "where-it-went"
+COMMAND = "python -m where_it_went" if IN_REPO else "where-it-went"
 
 
-def save(path, rows):
-    with open(path, "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.DictWriter(f, FIELDS, extrasaction="ignore")
-        w.writeheader()
-        w.writerows(rows)
+def cmd_demo(chosen):
+    if IN_REPO:
+        book = ROOT / "example"
+    else:
+        book = Path.home() / "where-it-went-example"
+        shutil.copytree(HERE / "example", book, dirs_exist_ok=True)
+    cmd_build(book, chosen)
+    webbrowser.open((book / "output" / "bills.html").as_uri())
 
 
 def cmd_init(book):
-    if (book / "accounts.toml").exists():
-        raise BookError(f"{book} 已经是一个账本，没有改动")
-    (book / "statements").mkdir(parents=True, exist_ok=True)
-    for name in ("accounts.toml", "rules.toml"):
-        shutil.copy(Path(__file__).parent / "starter" / name, book / name)
-    print(f"账本建好了：{book}\n下一步：填写 accounts.toml，把流水放进 statements，然后运行 python -m where_it_went build")
+    create(book)
+    if lang.now() == "en":
+        print(f"Your book is ready: {book}\nNext: fill in accounts.toml, put your files in statements, then run {COMMAND} build")
+        return
+    print(f"账本建好了：{book}\n下一步：填写 accounts.toml，把流水放进 statements，然后运行 {COMMAND} build")
 
 
-def cmd_build(book):
+def cmd_build(book, chosen):
     if not (book / "accounts.toml").exists():
-        raise BookError(f"{book} 里没有账本，先运行 python -m where_it_went init")
-    conf, rules, rows, checked, notices, asof = build(book)
-    out, data = page.write(book, conf, rules, rows, asof)
-    save(out.parent / "transactions.csv", rows)
-    todo = [r for r in rows if r["why"] == UNKNOWN]
-    save(out.parent / "unclassified.csv", todo)
+        raise BookError(L(f"{book} 里没有账本，先运行 {COMMAND} init", f"No book in {book}. Run {COMMAND} init first"))
+    made = page.make(book, chosen)
+    out, data, todo, checked = made["page"], made["data"], made["todo"], made["checked"]
+    if data["lang"] == "en":
+        print(f"{len(data['tx']):,} transactions, ${sum(t[5] for t in data['tx']) / 100:,.2f} in total" + (f", {checked} statements reconciled" if checked else ""))
+        if todo:
+            print(f"{len(todo)} could not be categorized. See {out.parent / 'unclassified.csv'}, add rules to rules.toml and run this again")
+        for n in made["notices"]:
+            print(f"Note: {n}")
+        print(f"Page: {out}")
+        return
     for y in data["years"]:
         print(f"{y} 年 ${sum(t[5] for t in data['tx'] if t[0].startswith(y)) / 100:,.2f}")
     print(f"共 {len(data['tx'])} 笔支出，合计 ${sum(t[5] for t in data['tx']) / 100:,.2f}" + (f"，{checked} 份月结单余额对上" if checked else ""))
-    for n in notices:
+    for n in made["notices"]:
         print(f"提示：{n}")
     if todo:
         print(f"有 {len(todo)} 笔认不出类别，列在 {out.parent / 'unclassified.csv'}，在 rules.toml 里补上规则后再运行一次")
@@ -50,15 +61,24 @@ def cmd_build(book):
 def main():
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
-    p = argparse.ArgumentParser(prog="where_it_went", description="把银行流水变成一页看得懂的支出账单")
-    p.add_argument("command", choices=["init", "build", "check-private"], help="init 新建账本，build 生成网页，check-private 查公开文件里有没有个人信息")
-    p.add_argument("book", nargs="?", default=ROOT / "data", type=Path, help="账本文件夹，默认 data")
+    p = argparse.ArgumentParser(prog=COMMAND, description="把银行流水变成一页看得懂的支出账单")
+    p.add_argument("command", choices=["demo", "mcp", "init", "build", "check-private"], help="demo 打开示例账单，mcp 启动给 Agent 用的服务，init 新建账本，build 生成网页，check-private 查公开文件里有没有个人信息")
+    p.add_argument("book", nargs="?", default=BOOK, type=Path, help=f"账本文件夹，默认 {BOOK}")
+    p.add_argument("--lang", choices=["zh", "en"], help="界面语言 / language: zh or en")
     a = p.parse_args()
     try:
-        if a.command == "init":
+        page.pick_language(a.book.resolve(), a.lang)
+        if a.command == "demo":
+            cmd_demo(a.lang)
+        elif a.command == "mcp":
+            from .server import create_server
+            create_server(a.book.resolve(), a.lang).run()
+        elif a.command == "init":
             cmd_init(a.book.resolve())
         elif a.command == "build":
-            cmd_build(a.book.resolve())
+            cmd_build(a.book.resolve(), a.lang)
+        elif not IN_REPO:
+            raise BookError("check-private 用来检查仓库，请在下载的仓库里运行")
         else:
             return privacy.check(ROOT, a.book.resolve())
     except BookError as e:

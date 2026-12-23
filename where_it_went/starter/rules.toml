@@ -11,15 +11,15 @@ ignore_payees = []
 # sent = 100
 # back = 100
 
+[categories]
 # 认不出的商家列在 output/unclassified.csv，在这里补上归到哪一类。
 # 类别名称以 where_it_went/common_rules.toml 为准。
-[categories]
 # "餐饮" = ['joe.s diner']
 
 # 归到某一类里的哪个子类，不写就归到该类的最后一个子类
 # [subcategories."餐饮"]
 # "快餐与售货机" = ['joe.s diner']
 
-# 页面上显示的商家名称，不写就从描述里自动整理
 [merchants]
+# 页面上显示的商家名称，不写就从描述里自动整理
 # "Joe 小馆" = ['joe.s diner']

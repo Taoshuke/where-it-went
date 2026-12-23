@@ -4,6 +4,8 @@ import math
 import re
 from pathlib import Path
 
+from .lang import L
+
 HERE = Path(__file__).parent
 STATES = dict(p.split(":") for p in """AL:阿拉巴马州 AZ:亚利桑那州 AR:阿肯色州 CA:加利福尼亚州 CO:科罗拉多州 CT:康涅狄格州 DE:特拉华州 DC:华盛顿特区
 FL:佛罗里达州 GA:佐治亚州 ID:爱达荷州 IL:伊利诺伊州 IN:印第安纳州 IA:艾奥瓦州 KS:堪萨斯州 KY:肯塔基州 LA:路易斯安那州 ME:缅因州 MD:马里兰州
@@ -55,7 +57,7 @@ class Places:
             with open(path, encoding="utf-8-sig", newline="") as f:
                 for c in csv.DictReader(f):
                     if c["state"] not in STATES:
-                        raise ValueError(f"{path.name} 里的州 {c['state']} 不认识，地图只支持美国本土")
+                        raise ValueError(L(f"{path.name} 里的州 {c['state']} 不认识，地图只支持美国本土", f"Unknown state {c['state']} in {path.name}. The map only covers the contiguous United States"))
                     x, y = project(float(c["lon"]), float(c["lat"]))
                     p = re.compile(rf"{re.escape(c.get('match') or c['name'])},? ?{c['state']}$", re.I)
                     self.by_state.setdefault(c["state"], []).append((p, {"n": c["name"], "s": STATES[c["state"]], "x": x, "y": y}))

@@ -1,107 +1,130 @@
+<div align="center">
+
 # where-it-went
 
-[English](README.en.md)
+**把银行账单丢给 Agent，换回一页看得懂的支出账单。**
 
-把银行月结单和流水变成一页看得懂的支出账单。程序在你自己的电脑上运行，不联网，生成的网页是一个独立文件，双击就能看。
+[看效果](#看效果) · [怎么工作](#怎么工作) · [快速开始](#快速开始) · [什么账单都行](#什么账单都行) · [English](README.en.md)
 
-![账单首页](docs/screenshot.png)
+</div>
 
-- 按年、按月、按账户、按类别查看，点开任何一项都能看到逐笔明细
-- 月结单逐份核对期初、期末余额，缺一份或差一分钱都会停下来告诉你
-- 还信用卡、转给自己、转入券商、转错又退回的钱不算支出，退款冲减支出
-- 认不出的商家会列成清单，不会悄悄漏掉
+![账单首页，按年、按月、按卡、按类别列出全部支出](docs/screenshot.png)
 
-## 先看一份真实账单
+花销分散在几张卡和几个钱包里，还信用卡、转给自己、退款又混在一起，单看哪一份账单都算不出到底花了多少。
 
-需要 Python 3.11 或更新的版本。
+where-it-went 把它们合成一份，核对余额，去掉不是花销的钱，再归好类。
 
-```
-git clone https://github.com/Taoshuke/where-it-went.git
-cd where-it-went
-pip install -r requirements.txt
-python -m where_it_went build example
-```
+- **数字对得上**：月结单差一分钱、少一份，都会停下来告诉你是哪一份
+- **不重复算**：刷卡算一次，还信用卡不再算，退款从支出里减掉
+- **不用手工记**：丢给 Agent 就行，也可以自己用一行命令生成
+- **留在你的电脑上**：程序不联网，成品是一个网页文件，双击就能打开
 
-用浏览器打开 `example/output/bills.html`。这是一份真实账单，金额、日期、银行和类别都是真的。收款人写成 Anonymous，卡号换成了假的，城市只保留到州，本地小店不写店名，少数涉及隐私的支出只留金额。
+## 看效果
 
-## 建自己的账本
+**点开任何一个数字，都能看到它由哪些支出组成。** 下图是 2026 年的超市与餐饮，往下翻是每一笔。
 
-```
-python -m where_it_went init
-```
+![2026 年超市与餐饮的明细，包括每月金额、子类和最大的几笔](docs/category.png)
 
-这会建一个 `data` 文件夹。**你的个人数据全部放在这里，也只放在这里**，它不会进入版本库。
+**还能看到钱花在哪些城市。** 地图可以缩放，点一个城市就列出在那里的每一笔。
 
-```
-data/
-  accounts.toml   你的账户，以及每种原始文件放在哪里
-  rules.toml      你自己的分类规则、不计入的收款人
-  cities.csv      可选，补充地图上没有的小城市
-  statements/     月结单和流水原件
-  output/         生成的网页和清单
-```
+![标出消费城市的地图](docs/map.png)
 
-1. 把月结单或流水放进 `data/statements`
-2. 照着文件里的说明填写 `data/accounts.toml`
-3. 运行 `python -m where_it_went build`
-4. 打开 `data/output/unclassified.csv`，把认不出的商家写进 `data/rules.toml`，再运行一次
+这些图都来自仓库里的 [`example`](example)。它是一份真实账单，金额和日期没有改，人名和卡号已经隐去，城市换成了同一个州里的大城市。
 
-以后每月放入新文件，重复第 3 步即可。
+## 怎么工作
 
-## 能读哪些文件
+银行账单上的原文是这样的，右边是 where-it-went 的处理：
 
-**能导出 CSV 的都可以接进来。** 银行、信用卡、电子钱包的流水，列名各不相同也没关系，在 `accounts.toml` 里写明哪一列是什么，不用写程序。
+| 账单原文 | 金额 | 处理 |
+|---|--:|---|
+| `CHECKCARD 0105 WAL-MART #1234 HOUSTON TX` | -52.10 | **Walmart**，综合超市，休斯敦 |
+| `AMAZON MKTPLACE REFUND` | +23.99 | **退款**，从网购支出里减掉 |
+| `Online payment to CRD 0002` | -800.00 | **不算**，这是还信用卡，刷卡时已经算过 |
+| `Zelle payment to ALEX SAMPLE` | -300.00 | **不算**，收款人是你自己 |
+| `SQ *QWXYZ LLC` | -18.00 | **待归类**，先算进支出，再列出来问你 |
 
-```toml
-[[sources]]
-format = "csv"
-account = "wallet"
-files = "statements/wallet_*.csv"
+每次生成都走这四步：
 
-[sources.options]
-columns = { date = "交易时间", desc = ["交易对方", "商品"], amount = "金额" }
-out = { "收/支" = ["支出"] }
-in = { "收/支" = ["收入"] }
-skip = { "状态" = ["已关闭"] }
+1. **读取**　不管账单是什么格式，都统一成日期、商家、金额，几份文件重叠的交易只算一次
+2. **核对**　期初余额加上全部交易要等于期末余额，相邻两份月结单要接得上
+3. **归类**　先看你自己定的规则，再看自带的常见商家规则。认不出的商家归一次类，以后都照办
+4. **生成**　写出一个独立的网页文件
+
+## 快速开始
+
+先装好 [uv](https://docs.astral.sh/uv/getting-started/installation/)。不用下载仓库，Python 和依赖由它处理。
+
+看一眼效果，运行后会在浏览器里打开上面那份账单：
+
+```sh
+uvx --from git+https://github.com/Taoshuke/where-it-went where-it-went demo
 ```
 
-文件开头的说明文字会自动跳过，UTF-8 和 GBK 编码都能读。收支分成两列、支出写成正数、日期次序不同，也都有对应的写法，见 [`generic_csv.py`](where_it_went/importers/generic_csv.py) 开头的说明。遇到分不清收支的行会停下来，不会猜。
+接下来换成你自己的账单，有两种做法。
 
-**月结单 PDF 和需要特别处理的文件，用专门的导入程序。** 现在有下面这些，以后会继续增加。
+### 交给 Agent
 
-- 美国银行借记卡月结单，`boa-debit-pdf`
-- 美国银行信用卡月结单，`boa-credit-pdf`
-- Robinhood 信用卡流水，`robinhood-csv`
+任何支持 MCP 的 Agent 都能用。把这一段加进它的 MCP 配置，或者直接发给它，让它自己接上：
 
-**想接入新的来源**，在 `where_it_went/importers` 里加一个模块，把文件转成统一格式的交易，再登记到 `FORMATS`。后面的核对、分类和网页都不用改。
-
-## 程序怎么工作
-
-```
-原始文件 → 导入 → 核对余额 → 排除与分类 → 网页
-```
-
-| 文件 | 作用 |
-|---|---|
-| `importers/` | 每种来源一个，转成统一格式 |
-| `ledger.py` | 合并、去重、核对余额、剔除退回的转账 |
-| `rules.py`、`common_rules.toml` | 分类。个人规则优先于通用规则 |
-| `places.py`、`us_cities.csv` | 从描述里认出城市 |
-| `page.py`、`web/` | 生成网页 |
-
-## 公开自己的改动之前
-
-```
-python -m where_it_went check-private
+```json
+{
+  "mcpServers": {
+    "where-it-went": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/Taoshuke/where-it-went", "where-it-went", "mcp"]
+    }
+  }
+}
 ```
 
-它从你的账本里取出姓名、卡号、收款人和只有你用到的商家与城市，逐个检查 `data` 以外的文件。有任何一处就会列出位置。
+然后把账单给它，直接说：
 
-## 目前的限制
+> **你**　把下载文件夹里的 freedom-card-december.csv 收进账本，这是我的 Freedom 信用卡。
+>
+> **Agent**　Freedom 信用卡的 12 月账单已经收进账本。
+>
+> - **净支出 $165.41**：里面已经减掉了 12/17 那笔 $23.99 的 Amazon 退款。
+> - **没有算支出**：12/15 的 $310.00 还款（Payment Thank You）是你在还这张卡，所以没算进去。
+> - **我自己归的类**：SQ *BLUE LANTERN 原来认不出是什么店。账单上它的类别是 Food & Drink，所以我把它归到「餐饮 / 餐馆与外卖」。
+>
+> **你**　今年吃饭一共花了多少？
+>
+> **Agent**　2026 年到现在，吃饭一共花了 **$444.76**，共 30 笔。最贵的一顿是 10/25 的本地餐馆，$41.91。
 
-- 界面只有中文，金额只支持美元
-- 地图只支持美国本土
+这是 Agent 的实际回答，有删节。账本用的是上面那份示例，这张 Freedom 卡的账单是为演示编的。
+
+余额对不上的文件不会收进去，账本保持原样。
+
+### 自己运行
+
+```sh
+uv tool install git+https://github.com/Taoshuke/where-it-went
+where-it-went init     # 在用户主目录建一个 where-it-went 文件夹
+where-it-went build    # 生成其中的 output/bills.html
+```
+
+运行 `build` 之前，把账单放进 `where-it-went/statements`，再照着 `accounts.toml` 里的说明写明有哪些账户。
+
+生成之后，认不出的商家会列在 `output/unclassified.csv`。把它们写进 `rules.toml`，再运行一次 `build`。以后每月放入新账单，运行 `build` 即可。
+
+## 什么账单都行
+
+哪家银行、什么格式都不限。CSV、PDF 月结单、手机截图，只要你的 Agent 读得懂，就能收进来。
+
+读账单靠 Agent，把关靠程序。账单上有期初和期末余额的，Agent 读完后由程序核对，读错或读漏一笔就对不上，对不上就不收。没有余额的无法核对，Agent 会告诉你。
+
+类别也不限于自带的这些。没有合适的，Agent 会新增一个，比如水电燃气。
+
+自己运行时没有 Agent 帮忙，要用 CSV，并写明哪一列是日期、商家、金额，[写法在这里](where_it_went/importers/generic_csv.py)。
+
+目前金额只按美元计，地图只有美国本土。界面有中文和英文，在 `accounts.toml` 里把 `language` 写成 `en` 就换成英文。
+
+## 你的数据
+
+- 账单、卡号和规则都放在你自己电脑的 `where-it-went` 文件夹里，删掉它就全部清除
+- 除了安装时下载，程序不联网。交给 Agent 做时，它读到的账单内容会发给你所用的模型服务商
+- 想改代码并公开自己的版本，把账本放在仓库的 `data` 文件夹，它不会进入版本库。公开前运行 `python -m where_it_went check-private`，它会查其他文件里有没有漏出你的姓名、卡号和收款人
 
 ## 许可证
 
-MIT
+[MIT](LICENSE)

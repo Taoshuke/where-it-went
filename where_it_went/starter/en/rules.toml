@@ -1,0 +1,27 @@
+# Your own rules, matched before the built-in ones.
+# Each is a regular expression searched for in the lowercase description. Use single quotes.
+
+# Zelle payments to these people are not counted. Lowercase names
+ignore_payees = []
+
+# Zelle payments returned in full within three days are dropped automatically. List later returns here.
+# [[returned]]
+# date = "2026-01-15"
+# payee = "payee name in lowercase"
+# sent = 100
+# back = 100
+
+[categories]
+# Merchants that were not recognised are listed in output/unclassified.csv. Give each a category here.
+# Names: Groceries, Dining, Shopping, Gas and road stops, Car purchase, loan and repair, Car rental,
+# Travel and transit, Insurance, Software and subscriptions, Phone and internet, Medical and vision,
+# Shipping, Money transfers, ATM withdrawals, Taxes and government fees, Legal services, Bank fees and interest
+# "Dining" = ['joe.s diner']
+
+# Optional subcategory. Without one, a transaction goes to the last subcategory of its category
+# [subcategories."Dining"]
+# "Fast food and vending" = ['joe.s diner']
+
+[merchants]
+# The name shown on the page. Without one, it is tidied up from the description
+# "Joe's Diner" = ['joe.s diner']

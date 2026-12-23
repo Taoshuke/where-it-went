@@ -3,6 +3,8 @@ import re
 import tomllib
 from pathlib import Path
 
+from .lang import CHINESE, L, items, nm
+
 HERE = Path(__file__).parent
 UNKNOWN = "未分类"
 ZELLE = "Zelle 转账"
@@ -31,9 +33,25 @@ def compile_table(tables):
     return [(name, re.compile("|".join(patterns))) for t in tables for name, patterns in t.items()]
 
 
+def chinese_keys(mine):
+    """规则里的类别和子类也可以写英文名，这里换回内部用的中文名。"""
+    def fix(table):
+        out = {}
+        for k, v in table.items():
+            k = CHINESE.get(k, k)
+            # 同一类中英文名都写了的，合在一起
+            if isinstance(v, dict):
+                v = fix(v)
+                out[k] = {n: out.get(k, {}).get(n, []) + v.get(n, []) for n in {**out.get(k, {}), **v}}
+            else:
+                out[k] = out.get(k, []) + v
+        return out
+    return {**mine, **{part: fix(mine[part]) for part in ("categories", "subcategories") if part in mine}}
+
+
 class Rules:
     def __init__(self, book, owner):
-        mine, common = toml(book / "rules.toml"), toml(HERE / "common_rules.toml")
+        mine, common = chinese_keys(toml(book / "rules.toml")), toml(HERE / "common_rules.toml")
         both = [mine, common]
         self.exclude = compile_table([t.get("exclude", {}) for t in both])
         self.categories = compile_table([t.get("categories", {}) for t in both])
@@ -50,11 +68,13 @@ class Rules:
             extra = mine.get("subcategories", {}).get(cat, {})
             unknown = set(extra) - set(names)
             if unknown:
-                raise ValueError(f"rules.toml 的子类 {'、'.join(sorted(unknown))} 不在「{cat}」里，可用的有 {'、'.join(names)}")
-            self.subs[cat] = [(n, re.compile("|".join(extra.get(n, []) + p)) if extra.get(n, []) + p else None) for n, p in names.items()]
+                raise ValueError(L(f"rules.toml 的子类 {items(sorted(unknown))} 不在「{cat}」里，可用的有 ", f"rules.toml: {items(sorted(unknown))} is not in {nm(cat)}. Use one of ") + items(map(nm, names)))
+            self.subs[cat] = [(n, re.compile("|".join(p)) if p else None) for n, p in names.items()]
         for cat, names in mine.get("subcategories", {}).items():
             if cat not in self.subs:
                 self.subs[cat] = [(n, re.compile("|".join(p)) if p else None) for n, p in names.items()]
+        # 个人的子类规则单独放，先看。并进上面会让接住其余的那一项不再接住其余的
+        self.my_subs = {cat: [(n, re.compile("|".join(p))) for n, p in names.items() if p] for cat, names in mine.get("subcategories", {}).items()}
 
     @staticmethod
     def category(t, table):
@@ -93,7 +113,7 @@ class Rules:
 
     def sub(self, cat, desc):
         t = desc.lower()
-        return next((n for n, p in self.subs.get(cat, []) if p is None or p.search(t)), cat)
+        return self.category(t, self.my_subs.get(cat, [])) or next((n for n, p in self.subs.get(cat, []) if p is None or p.search(t)), cat)
 
     def merchant(self, desc):
         t = desc.lower()

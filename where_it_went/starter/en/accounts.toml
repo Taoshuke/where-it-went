@@ -1,0 +1,29 @@
+# Your accounts and files. Remove the leading # and fill in your own.
+
+language = "en"
+
+# Your name as your bank has it. Used to spot Zelle payments to yourself and to skip statement page headers
+owner = []
+
+# One block per account, in the order the cards appear on the page. color is optional.
+# [[accounts]]
+# id = "checking"
+# name = "Everyday checking"
+# last4 = "0000"
+# color = "#14296b"
+
+# One block per kind of file. files is relative to this folder.
+# format is one of boa-debit-pdf, boa-credit-pdf, robinhood-csv, csv.
+# csv reads any bank's export. Say which column is which under options.
+# [[sources]]
+# format = "csv"
+# account = "checking"
+# files = "statements/checking_*.csv"
+# latest = true    # when every export holds the full history: use only the newest date in the file names
+# overlap = true   # when it overlaps the sources above: count the shared transactions once
+# [sources.options]
+# columns = { date = "Date", desc = ["Description"], amount = "Amount" }
+# out = { "Type" = ["Debit"] }    # when direction is in its own column. Not needed if spending is negative
+# in = { "Type" = ["Credit"] }
+# skip = { "Status" = ["Declined"] }  # rows to leave out
+# No options are needed if the file already has date, desc and amount columns with spending negative.

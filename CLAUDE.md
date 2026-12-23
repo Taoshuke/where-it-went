@@ -19,13 +19,16 @@
 - `python -m where_it_went build` 生成 `data\output\bills.html`
 - `python -m where_it_went build example` 生成示例
 - `python data\make_example.py` 用真实账单更新 `example\`。金额和日期照实，隐私内容隐去。脚本只留在 `data\`
+- `python -m where_it_went mcp` 启动 MCP 服务，工具写在 `where_it_went\server.py`
 - `python -m unittest` 运行测试
+- 依赖和打包写在 `pyproject.toml`，用户用 `uvx` 安装。装成命令后账本在用户主目录的 `where-it-went`，在仓库里运行仍用 `data\`
 - `python -m where_it_went check-private` 检查 `data\` 以外有没有个人信息，公开前必须通过
 
 **规则写在哪里**
 
 - 全国性商家和常见银行用语写 `where_it_went\common_rules.toml`
 - 只对账本主人成立的规则写 `data\rules.toml`，先于通用规则匹配
+- 新增类别、子类或中文商家名时，同时在 `where_it_went\english.toml` 写上英文名，测试会查有没有漏
 - 八个大类由哪些类别组成，写在 `where_it_went\web\app.js` 的 `GROUPS`
 
 **计入支出**

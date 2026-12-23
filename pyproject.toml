@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "where-it-went"
+version = "0.1.0"
+description = "把银行账单丢给 Agent，换回一页看得懂的支出账单"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["pypdfium2>=5,<6", "mcp>=2,<3", "tomlkit>=0.13,<1"]
+
+[project.scripts]
+where-it-went = "where_it_went.__main__:main"
+
+# 只写明要打包的，data 里的个人数据无论如何都不会被带进去
+[tool.hatch.build.targets.sdist]
+only-include = ["where_it_went", "example/accounts.toml", "example/rules.toml", "example/english.toml", "example/statements", "tests", "docs"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["where_it_went"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"example/accounts.toml" = "where_it_went/example/accounts.toml"
+"example/rules.toml" = "where_it_went/example/rules.toml"
+"example/english.toml" = "where_it_went/example/english.toml"
+"example/statements" = "where_it_went/example/statements"
