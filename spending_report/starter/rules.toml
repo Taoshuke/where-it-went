@@ -1,0 +1,25 @@
+# 个人规则，先于程序自带的通用规则匹配。
+# 每条都是正则表达式，对小写的交易描述做查找，用单引号括起来。
+
+# 转给这些人的 Zelle 不计入支出，写小写的姓名
+ignore_payees = []
+
+# 转出去三天内原数退回的 Zelle 会自动剔除。隔得更久才还的，确认后逐笔写在这里。
+# [[returned]]
+# date = "2026-01-15"
+# payee = "收款人姓名，小写"
+# sent = 100
+# back = 100
+
+# 认不出的商家列在 output/unclassified.csv，在这里补上归到哪一类。
+# 类别名称以 spending_report/common_rules.toml 为准。
+[categories]
+# "餐饮" = ['joe.s diner']
+
+# 归到某一类里的哪个子类，不写就归到该类的最后一个子类
+# [subcategories."餐饮"]
+# "快餐与售货机" = ['joe.s diner']
+
+# 页面上显示的商家名称，不写就从描述里自动整理
+[merchants]
+# "Joe 小馆" = ['joe.s diner']

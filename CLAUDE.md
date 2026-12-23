@@ -1,0 +1,40 @@
+# spending-report
+
+个人记账系统。把银行月结单和流水核对、分类，生成一页支出账单。用法和结构见 README.md。
+
+**个人数据**
+
+所有个人数据只放在 `data\`，包括月结单、卡号、姓名、收款人、个人规则、对账单的说明和生成的网页。本文件、程序、示例、测试和 README 里一律不写。`data\` 不上传，不进版本库。
+
+开始工作前先读 `data\NOTES.md`，那里记着账本主人确认过的事。新确认的事也写到那里。
+
+**Git**
+
+版本库建在本目录，只放框架、示例和测试。`data\` 由 `.gitignore` 排除，不用 `git add -f` 加进来。
+`data\` 没有别的副本，不运行带 `-x` 或 `-X` 的 `git clean`，那会把它删掉。
+提交和推送前运行 `check-private` 和 `python -m unittest`，都通过才继续。
+
+**命令**
+
+- `python -m spending_report build` 生成 `data\output\bills.html`
+- `python -m spending_report build example` 用虚构数据生成示例
+- `python -m unittest` 运行测试
+- `python -m spending_report check-private` 检查 `data\` 以外有没有个人信息，公开前必须通过
+
+**规则写在哪里**
+
+- 全国性商家和常见银行用语写 `spending_report\common_rules.toml`
+- 只对账本主人成立的规则写 `data\rules.toml`，先于通用规则匹配
+- 八个大类由哪些类别组成，写在 `spending_report\web\app.js` 的 `GROUPS`
+
+**计入支出**
+
+借记卡和信用卡的消费、订阅、税款、保险、银行手续费与利息、汇款、ATM 取现、转出去的 Zelle。消费退款冲减支出。
+
+**不计入**
+
+Zelle 转入、三天内原数退回的 Zelle、与券商之间的转账、自有账户之间的划转、信用卡还款、退税。
+
+**完整性**
+
+每份月结单用期初、期末余额核对，相邻两份的日期和余额要衔接。改动导入程序或规则后，对比改动前后的笔数和总额，有变化要逐笔说明原因。

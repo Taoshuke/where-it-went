@@ -1,0 +1,18 @@
+# 虚构的示例，写法说明见 spending_report/starter/rules.toml
+
+# 转给这个人的不计入支出
+ignore_payees = ["morgan sample"]
+
+# 转出 400，一个多月后还回 300，只算没还的 100
+[[returned]]
+date = "2025-09-01"
+payee = "jamie sample"
+sent = 400
+back = 300
+
+# 通用规则认不出的本地小店
+[categories]
+"网购与购物" = ['lakeside pottery']
+
+[merchants]
+"湖边陶艺" = ['lakeside pottery']

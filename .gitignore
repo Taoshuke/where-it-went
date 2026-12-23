@@ -1,0 +1,19 @@
+# 个人账本：月结单、账户、规则、生成的网页都在这里，永远不进版本库
+/data/
+
+# 示例账本生成的结果
+/example/output/
+
+# 流水和月结单即使放错了地方也不提交，示例除外
+*.pdf
+*.csv
+!/example/statements/*.csv
+!/spending_report/us_cities.csv
+
+__pycache__/
+*.pyc
+.venv/
+.env
+.DS_Store
+Thumbs.db
+*.log

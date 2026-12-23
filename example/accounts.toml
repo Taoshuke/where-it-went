@@ -1,0 +1,26 @@
+# 虚构的示例，人名、卡号和交易都是编的
+owner = ["Alex Sample"]
+
+[[accounts]]
+id = "checking"
+name = "示例借记卡"
+last4 = "0001"
+color = "#1d46b8"
+
+[[accounts]]
+id = "credit"
+name = "示例信用卡"
+last4 = "0002"
+color = "#067a50"
+
+[[sources]]
+format = "csv"
+account = "checking"
+files = "statements/checking_*.csv"
+latest = true
+
+[[sources]]
+format = "csv"
+account = "credit"
+files = "statements/credit_*.csv"
+latest = true
