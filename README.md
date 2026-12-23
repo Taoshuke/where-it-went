@@ -52,32 +52,17 @@ where-it-went 把它们合成一份，核对余额，去掉不是花销的钱，
 
 ## 快速开始
 
-先装好 [uv](https://docs.astral.sh/uv/getting-started/installation/)。不用下载仓库，Python 和依赖由它处理。
-
-看一眼效果，运行后会在浏览器里打开上面那份账单：
-
-```sh
-uvx --from git+https://github.com/Taoshuke/where-it-went where-it-went demo
-```
-
-接下来换成你自己的账单，有两种做法。
-
 ### 交给 Agent
 
-任何支持 MCP 的 Agent 都能用。把这一段加进它的 MCP 配置，或者直接发给它，让它自己接上：
+把这句话发给你的 Agent：
 
-```json
-{
-  "mcpServers": {
-    "where-it-went": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/Taoshuke/where-it-went", "where-it-went", "mcp"]
-    }
-  }
-}
-```
+> 帮我用 https://github.com/Taoshuke/where-it-went 看看今年钱都花哪了。
 
-然后把账单给它，直接说：
+它会自己装好。还没有下载账单也没关系，它会告诉你去哪里下。
+
+Agent 要能在你的电脑上运行命令，并且支持 MCP，例如 Claude Code。
+
+以后有了新账单，直接给它：
 
 > **你**　把下载文件夹里的 freedom-card-december.csv 收进账本，这是我的 Freedom 信用卡。
 >
@@ -97,8 +82,18 @@ uvx --from git+https://github.com/Taoshuke/where-it-went where-it-went demo
 
 ### 自己运行
 
+先装好 [uv](https://docs.astral.sh/uv/getting-started/installation/)。不用下载仓库，Python 和依赖由它处理。
+
+看一眼效果，运行后会在浏览器里打开上面那份账单：
+
 ```sh
-uv tool install git+https://github.com/Taoshuke/where-it-went
+uvx --from https://github.com/Taoshuke/where-it-went/archive/refs/heads/main.zip where-it-went demo
+```
+
+换成你自己的账单：
+
+```sh
+uv tool install https://github.com/Taoshuke/where-it-went/archive/refs/heads/main.zip
 where-it-went init     # 在用户主目录建一个 where-it-went 文件夹
 where-it-went build    # 生成其中的 output/bills.html
 ```
@@ -118,6 +113,49 @@ where-it-went build    # 生成其中的 output/bills.html
 自己运行时没有 Agent 帮忙，要用 CSV，并写明哪一列是日期、商家、金额，[写法在这里](where_it_went/importers/generic_csv.py)。
 
 目前金额只按美元计，地图只有美国本土。界面有中文和英文，在 `accounts.toml` 里把 `language` 写成 `en` 就换成英文。
+
+## 给 Agent 的说明
+
+用户让你用这个项目时，照这里做。用户多半不懂命令行，也不一定有账单，能自己做的就自己做。
+
+**安装**
+
+1. 已经有 where-it-went 的工具，就跳过安装。
+2. 运行 `uvx --version`。没有 uv 就告诉用户要装它，同意后再装。
+   - Windows：`powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+   - macOS 和 Linux：`curl -LsSf https://astral.sh/uv/install.sh | sh`
+3. 把下面的服务加进你自己的 MCP 配置，对所有项目生效。刚装好 uv 时，`command` 写 uvx 的完整路径，它在用户主目录的 `.local/bin` 里。
+
+   ```json
+   {
+     "mcpServers": {
+       "where-it-went": {
+         "command": "uvx",
+         "args": ["--from", "https://github.com/Taoshuke/where-it-went/archive/refs/heads/main.zip", "where-it-went", "mcp"]
+       }
+     }
+   }
+   ```
+
+   Claude Code 用这一条：
+
+   ```sh
+   claude mcp add --scope user where-it-went -- uvx --from https://github.com/Taoshuke/where-it-went/archive/refs/heads/main.zip where-it-went mcp
+   ```
+
+4. 工具没有马上出现，就请用户重开会话，把刚才那句话再发一遍。
+
+**拿到账单**
+
+1. 问用户平时用哪几张卡、哪些钱包付钱，只要名字，不要完整卡号。目前只支持美元。
+2. 从最常用的一张开始，有了结果再做下一张。
+3. 先看下载文件夹里有没有这张卡的账单。没有就查这家银行现在的下载办法，告诉用户点哪里、选什么日期。能导出 CSV 就用 CSV，不能就下载 PDF 月结单，再不行就截图。
+4. 登录和下载由用户自己做，不要向用户要密码和验证码。
+5. 用户说下好了，你就去下载文件夹里找，不用让用户报文件名。
+
+**收进来**
+
+按工具自带的说明做。收完告诉用户花了多少、网页在哪、还缺哪几张卡。没有余额可以核对的，也要说明。
 
 ## 你的数据
 

@@ -52,32 +52,17 @@ Every build takes four steps:
 
 ## Quick start
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. There is nothing to clone; it takes care of Python and the dependencies.
-
-See the result. This opens the page above in your browser:
-
-```sh
-uvx --from git+https://github.com/Taoshuke/where-it-went where-it-went demo --lang en
-```
-
-To use your own statements, pick one of two ways.
-
 ### Let an agent do it
 
-Any agent that supports MCP will do. Add this to its MCP configuration, or paste it to the agent and let it set itself up:
+Send this to your agent:
 
-```json
-{
-  "mcpServers": {
-    "where-it-went": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/Taoshuke/where-it-went", "where-it-went", "mcp", "--lang", "en"]
-    }
-  }
-}
-```
+> Use https://github.com/Taoshuke/where-it-went to show me where my money went this year.
 
-Then hand it a statement and just say so:
+It sets itself up. If you have not downloaded any statements yet, it tells you where to get them.
+
+The agent needs to run commands on your computer and support MCP. Claude Code does both.
+
+When you have a new statement later, just hand it over:
 
 > **You:** Add freedom-card-december.csv from my Downloads folder. It is my Freedom credit card.
 >
@@ -95,8 +80,18 @@ A file that does not reconcile is rejected, and your book stays as it was.
 
 ### Run it yourself
 
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. There is nothing to clone; it takes care of Python and the dependencies.
+
+See the result. This opens the page above in your browser:
+
 ```sh
-uv tool install git+https://github.com/Taoshuke/where-it-went
+uvx --from https://github.com/Taoshuke/where-it-went/archive/refs/heads/main.zip where-it-went demo --lang en
+```
+
+Then use your own statements:
+
+```sh
+uv tool install https://github.com/Taoshuke/where-it-went/archive/refs/heads/main.zip
 where-it-went init --lang en    # creates a where-it-went folder in your home directory
 where-it-went build             # writes output/bills.html inside it
 ```
@@ -116,6 +111,49 @@ Categories are open too. When none fits, the agent adds one, such as Utilities.
 Without an agent, use CSV and say which columns hold the date, merchant and amount; [see how](where_it_went/importers/generic_csv.py).
 
 For now, amounts are in US dollars and the map covers the contiguous United States.
+
+## For agents
+
+Follow this when a user asks you to use this project. They may not know the command line and may not have any statements yet. Do whatever you can yourself.
+
+**Install**
+
+1. If you already have the where-it-went tools, skip this part.
+2. Run `uvx --version`. If uv is missing, tell the user it is needed and install it once they agree.
+   - Windows: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+   - macOS and Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+3. Add this server to your own MCP configuration, for all projects. If you have just installed uv, set `command` to the full path of uvx, which is in `.local/bin` in the user's home directory. Leave out `--lang en` if the user speaks Chinese.
+
+   ```json
+   {
+     "mcpServers": {
+       "where-it-went": {
+         "command": "uvx",
+         "args": ["--from", "https://github.com/Taoshuke/where-it-went/archive/refs/heads/main.zip", "where-it-went", "mcp", "--lang", "en"]
+       }
+     }
+   }
+   ```
+
+   In Claude Code, run:
+
+   ```sh
+   claude mcp add --scope user where-it-went -- uvx --from https://github.com/Taoshuke/where-it-went/archive/refs/heads/main.zip where-it-went mcp --lang en
+   ```
+
+4. If the tools do not appear right away, ask the user to start a new session and send the same message again.
+
+**Get the statements**
+
+1. Ask which cards and wallets they pay with. Names are enough; do not ask for full card numbers. Only US dollars are supported for now.
+2. Start with the one they use most. Move on to the next once they have seen a result.
+3. Look in the Downloads folder first. If there is no statement for that card, look up how to download one from that bank today, and tell the user where to click and which dates to choose. Prefer a CSV export, then PDF statements, then screenshots.
+4. The user signs in and downloads. Never ask for a password or a verification code.
+5. When they say it is done, find the file in Downloads yourself. Do not make them give you its name.
+
+**Add them**
+
+Follow the instructions that come with the tools. Then tell the user how much they spent, where the page is and which cards are still missing. Say so if a statement had no balances to check.
 
 ## Your data
 
