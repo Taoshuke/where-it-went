@@ -4,6 +4,8 @@
 
 Turns bank statements and transaction exports into a single, readable spending page. It runs on your own computer, never goes online, and produces one self-contained HTML file. The page itself is in Chinese.
 
+![Example spending page with fictional data](docs/screenshot.png)
+
 - Browse by year, month, account and category, down to every transaction
 - Every statement is reconciled against its opening and closing balance; a missing statement or a one-cent difference stops the build
 - Card payments, transfers to yourself, brokerage transfers and mistaken transfers that came back are not counted; refunds reduce spending
