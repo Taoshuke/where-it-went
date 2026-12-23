@@ -8,7 +8,7 @@
 *.pdf
 *.csv
 !/example/statements/*.csv
-!/spending_report/us_cities.csv
+!/where_it_went/us_cities.csv
 
 __pycache__/
 *.pyc

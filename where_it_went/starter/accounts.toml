@@ -12,10 +12,17 @@ owner = []
 
 # 每种原始文件一段，files 相对于本文件夹。
 # format 可用 boa-debit-pdf、boa-credit-pdf、robinhood-csv、csv。
-# 通用的 csv 需要 date、desc、amount 三列，支出为负。
+# csv 适用于各家导出的流水，在 options 里写明哪一列是什么。
 # [[sources]]
 # format = "csv"
 # account = "checking"
 # files = "statements/checking_*.csv"
 # latest = true    # 每次导出都含全部历史时写上，只用文件名里日期最新的一份
 # overlap = true   # 和前面的来源有重叠时写上，重叠的只算一次
+# [sources.options]
+# columns = { date = "交易时间", desc = ["交易对方", "商品"], amount = "金额" }
+# out = { "收/支" = ["支出"] }    # 收支方向单独一列时写，支出为负数的文件不用写
+# in = { "收/支" = ["收入"] }
+# skip = { "状态" = ["已关闭"] }  # 不要的行
+# 文件已经有 date、desc、amount 三列而且支出为负时，不用写 options。
+# 其余可用的项见 where_it_went/importers/generic_csv.py 开头的说明。

@@ -12,7 +12,7 @@ ignore_payees = []
 # back = 100
 
 # 认不出的商家列在 output/unclassified.csv，在这里补上归到哪一类。
-# 类别名称以 spending_report/common_rules.toml 为准。
+# 类别名称以 where_it_went/common_rules.toml 为准。
 [categories]
 # "餐饮" = ['joe.s diner']
 

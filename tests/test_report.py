@@ -11,11 +11,11 @@ from decimal import Decimal as D
 from pathlib import Path
 from unittest import mock
 
-from spending_report import page, privacy
-from spending_report.importers import boa_pdf, generic_csv, robinhood_csv
-from spending_report.ledger import BookError, build, check_statements, drop_returned
-from spending_report.places import Places
-from spending_report.rules import UNKNOWN, Rules
+from where_it_went import page, privacy
+from where_it_went.importers import boa_pdf, generic_csv, robinhood_csv
+from where_it_went.ledger import BookError, build, check_statements, drop_returned
+from where_it_went.places import Places
+from where_it_went.rules import UNKNOWN, Rules
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = ROOT / "example"
@@ -44,6 +44,23 @@ class Importers(Temp):
         bad = self.file("b.csv", "date,desc,amount,balance\n2026-01-01,A,-5.00,95.00\n2026-01-02,B,-1.50,93.00\n")
         with self.assertRaisesRegex(ValueError, "第 3 行余额对不上"):
             generic_csv.read(bad, "x", [])
+
+    def test_csv_with_named_columns(self):
+        p = self.dir / "w.csv"
+        p.write_bytes("导出说明\n共 4 笔\n交易时间,交易对方,商品,收/支,金额,状态\n2026/1/5 12:30,小店,午饭,支出,￥12.50,成功\n2026/1/4 09:00,小店,退款,收入,\"￥1,002.00\",成功\n2026/1/3 09:00,别家,书,支出,￥9.00,已关闭\n".encode("gbk"))
+        options = {"columns": {"date": "交易时间", "desc": ["交易对方", "商品"], "amount": "金额"}, "out": {"收/支": ["支出"]}, "in": {"收/支": ["收入"]}, "skip": {"状态": ["已关闭"]}}
+        got = [(r["date"], r["desc"], r["amount"]) for r in generic_csv.read(p, "w", [], **options)["rows"]]
+        self.assertEqual(got, [("2026-01-05", "小店 · 午饭", D("-12.50")), ("2026-01-04", "小店 · 退款", D("1002.00"))])
+        with self.assertRaisesRegex(ValueError, "分不清是支出还是收入"):
+            generic_csv.read(p, "w", [], **{**options, "in": {}})
+        with self.assertRaisesRegex(ValueError, "没有找到含有这些列的表头"):
+            generic_csv.read(p, "w", [], **{**options, "skip": {"写错的列": ["x"]}})
+
+    def test_csv_paid_and_received_newest_first(self):
+        p = self.file("b.csv", "Posted,Memo,Paid,Received,Left\n01/03/2026,B,,5.00,90.00\n01/02/2026,A,15.00,,85.00\n")
+        columns = {"date": "Posted", "desc": "Memo", "paid": "Paid", "received": "Received", "balance": "Left"}
+        rows = generic_csv.read(p, "b", [], columns=columns, date_format="%m/%d/%Y", newest_first=True)["rows"]
+        self.assertEqual([(r["date"], r["amount"]) for r in rows], [("2026-01-02", D("-15.00")), ("2026-01-03", D("5.00"))])
 
     def test_robinhood_flips_sign_and_checks_balance(self):
         head = "Date,Amount,Balance,Status,Type,Description\n"

@@ -1,26 +1,86 @@
-# 虚构的示例，人名、卡号和交易都是编的
+# 金额、日期、银行和商家都是真实的。姓名和卡号是假的，收款人写成 Anonymous，城市只保留到州，涉及隐私的只留金额
 owner = ["Alex Sample"]
 
 [[accounts]]
-id = "checking"
-name = "示例借记卡"
+id = "boa-debit"
+name = "美国银行借记卡"
 last4 = "0001"
+color = "#14296b"
+
+[[accounts]]
+id = "boa-credit-1"
+name = "美国银行信用卡"
+last4 = "0002"
 color = "#1d46b8"
 
 [[accounts]]
-id = "credit"
-name = "示例信用卡"
-last4 = "0002"
+id = "boa-credit-2"
+name = "美国银行信用卡"
+last4 = "0003"
+color = "#2f6de0"
+
+[[accounts]]
+id = "robinhood"
+name = "Robinhood 信用卡"
+last4 = "0004"
 color = "#067a50"
+
+[[accounts]]
+id = "paypal"
+name = "PayPal 余额"
+last4 = ""
+color = "#0a7594"
+
+[[accounts]]
+id = "onepay-debit"
+name = "OnePay 借记卡"
+last4 = "0005"
+color = "#5b21a6"
+
+[[accounts]]
+id = "onepay-credit"
+name = "OnePay 信用卡"
+last4 = "0006"
+color = "#8443d0"
 
 [[sources]]
 format = "csv"
-account = "checking"
-files = "statements/checking_*.csv"
+account = "boa-debit"
+files = "statements/boa-debit_*.csv"
 latest = true
 
 [[sources]]
 format = "csv"
-account = "credit"
-files = "statements/credit_*.csv"
+account = "boa-credit-1"
+files = "statements/boa-credit-1_*.csv"
+latest = true
+
+[[sources]]
+format = "csv"
+account = "boa-credit-2"
+files = "statements/boa-credit-2_*.csv"
+latest = true
+
+[[sources]]
+format = "csv"
+account = "robinhood"
+files = "statements/robinhood_*.csv"
+latest = true
+
+[[sources]]
+format = "csv"
+account = "paypal"
+files = "statements/paypal_*.csv"
+latest = true
+
+[[sources]]
+format = "csv"
+account = "onepay-debit"
+files = "statements/onepay-debit_*.csv"
+latest = true
+
+[[sources]]
+format = "csv"
+account = "onepay-credit"
+files = "statements/onepay-credit_*.csv"
 latest = true

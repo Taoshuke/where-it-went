@@ -17,9 +17,9 @@ class BookError(Exception):
 
 
 def read_one(job):
-    fmt, path, account, owner = job
+    fmt, path, account, owner, options = job
     try:
-        return FORMATS[fmt](path, account, owner)
+        return FORMATS[fmt](path, account, owner, **options)
     except Exception as e:
         raise BookError(f"读不了 {path.name}：{type(e).__name__} {e}") from None
 
@@ -66,7 +66,7 @@ def load(book):
         if not paths:
             raise BookError(f"没有找到 {source['files']}")
         for p in paths:
-            jobs.append((source["format"], p, source.get("account"), owner))
+            jobs.append((source["format"], p, source.get("account"), owner, source.get("options", {})))
             plan.append(source)
     if len(jobs) > 12:
         with ProcessPoolExecutor(6) as pool:

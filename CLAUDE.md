@@ -1,10 +1,10 @@
-# spending-report
+# where-it-went
 
 个人记账系统。把银行月结单和流水核对、分类，生成一页支出账单。用法和结构见 README.md。
 
 **个人数据**
 
-所有个人数据只放在 `data\`，包括月结单、卡号、姓名、收款人、个人规则、对账单的说明和生成的网页。本文件、程序、示例、测试和 README 里一律不写。`data\` 不上传，不进版本库。
+所有个人数据只放在 `data\`，包括月结单、卡号、姓名、收款人、个人规则、对账单的说明和生成的网页。本文件、程序、测试和 README 里一律不写。`example\` 是账本主人同意公开的真实账单，已隐去姓名、卡号、收款人、具体城市和敏感支出。`data\` 不上传，不进版本库。
 
 开始工作前先读 `data\NOTES.md`，那里记着账本主人确认过的事。新确认的事也写到那里。
 
@@ -16,16 +16,17 @@
 
 **命令**
 
-- `python -m spending_report build` 生成 `data\output\bills.html`
-- `python -m spending_report build example` 用虚构数据生成示例
+- `python -m where_it_went build` 生成 `data\output\bills.html`
+- `python -m where_it_went build example` 生成示例
+- `python data\make_example.py` 用真实账单更新 `example\`。金额和日期照实，隐私内容隐去。脚本只留在 `data\`
 - `python -m unittest` 运行测试
-- `python -m spending_report check-private` 检查 `data\` 以外有没有个人信息，公开前必须通过
+- `python -m where_it_went check-private` 检查 `data\` 以外有没有个人信息，公开前必须通过
 
 **规则写在哪里**
 
-- 全国性商家和常见银行用语写 `spending_report\common_rules.toml`
+- 全国性商家和常见银行用语写 `where_it_went\common_rules.toml`
 - 只对账本主人成立的规则写 `data\rules.toml`，先于通用规则匹配
-- 八个大类由哪些类别组成，写在 `spending_report\web\app.js` 的 `GROUPS`
+- 八个大类由哪些类别组成，写在 `where_it_went\web\app.js` 的 `GROUPS`
 
 **计入支出**
 
