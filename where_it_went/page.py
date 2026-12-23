@@ -3,6 +3,7 @@ import csv
 import json
 import re
 from pathlib import Path
+from urllib.parse import quote
 
 from . import lang
 from .lang import NAMES, nm
@@ -93,7 +94,7 @@ def write(book, conf, rules, rows, asof):
         data = english(book, data)
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     html = (WEB / "template.html").read_text(encoding="utf-8")
-    for mark, value in (("/*STYLE*/", (WEB / "style.css").read_text(encoding="utf-8")), ("/*SCRIPT*/", (WEB / "app.js").read_text(encoding="utf-8")), ("__DATA__", text)):
+    for mark, value in (("/*STYLE*/", (WEB / "style.css").read_text(encoding="utf-8")), ("/*SCRIPT*/", (WEB / "app.js").read_text(encoding="utf-8")), ("__LOGO__", (WEB / "logo.svg").read_text(encoding="utf-8").strip()), ("__ICON__", quote((WEB / "icon.svg").read_text(encoding="utf-8").strip())), ("__DATA__", text)):
         html = html.replace(mark, value)
     out = book / "output" / "bills.html"
     out.parent.mkdir(exist_ok=True)

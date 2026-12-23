@@ -154,7 +154,9 @@ $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 const HUES=['#0b6b4f','#743a7e','#006b7a','#8a5200','#51408f'],accent=()=>S.y?HUES[years.indexOf(S.y)%HUES.length]:'#294795';
 function render(){document.documentElement.style.setProperty('--ac',accent());
   const l=pick(),y=scrollY;
-  $('app').replaceChildren(el('nav',{className:'bar','aria-label':L('年份','Year')},el('h1',{},L('支出','Spending')),[null,...[...years].reverse()].map(k=>el('button',{'aria-pressed':S.y===k,onclick:()=>set({y:k})},k||L('全部','All'))),el('p',{className:'mute'},L('更新到 ','Updated ')+long(asof))),
+  // 英文界面只留标志里的图形，名字另写
+  const logo=()=>{const s=$('logo').content.firstElementChild.cloneNode(true);if(!EN)return[s];s.setAttribute('viewBox','0 0 512 512');s.setAttribute('aria-hidden','true');return[s,'Where it went']};
+  $('app').replaceChildren(el('nav',{className:'bar','aria-label':L('年份','Year')},el('h1',{},...logo()),[null,...[...years].reverse()].map(k=>el('button',{'aria-pressed':S.y===k,onclick:()=>set({y:k})},k||L('全部','All'))),el('p',{className:'mute'},L('更新到 ','Updated ')+long(asof))),
     el('div',{className:'page'},el('div',{className:'l'},[hero(l),cats(l),travel(l),eat(l)]),el('div',{className:'r'},[wallet(),slip(l),soft(l)])),
     el('div',{className:'txh'},el('div',{},el('h2',{},L('每一笔','All transactions')),el('span',{className:'mute',id:'cnt'})),el('input',{id:'q',type:'search',value:S.q,placeholder:L('搜商家、类别或银行卡','Search merchants, categories or cards'),'aria-label':L('搜商家、类别或银行卡','Search merchants, categories or cards'),oninput:e=>{S.q=e.target.value;drawList()}})),el('div',{id:'list'}));
   fit();drawList();scrollTo(0,y);

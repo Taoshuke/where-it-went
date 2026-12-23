@@ -7,7 +7,7 @@ button,input{font:inherit;color:inherit}button{background:none;border:0;padding:
 :focus-visible{outline:3px solid #3f7cf0;outline-offset:2px}
 .n{font-family:var(--n);font-variant-numeric:tabular-nums;white-space:nowrap}.mute{color:var(--mute)}
 .cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.bar{display:flex;align-items:center;gap:6px;margin-bottom:20px;flex-wrap:wrap}.bar h1{font-size:26px;font-weight:800;margin-right:18px}
+.bar{display:flex;align-items:center;gap:6px;margin-bottom:20px;flex-wrap:wrap}.bar h1{display:flex;align-items:center;gap:8px;font-size:26px;font-weight:800;margin:0 18px 0 -4px}.bar h1 svg{display:block;height:44px;width:auto}
 .bar button{padding:7px 17px;border-radius:22px;font-weight:600;font-size:16px}.bar button[aria-pressed=true]{background:var(--ac);color:#fff}.bar p{margin-left:auto;font-size:14px}
 .page{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:20px;align-items:stretch}.l,.r{display:flex;flex-direction:column;gap:20px;min-width:0}
 .box{border-radius:28px;padding:26px 28px;background:#fff;min-width:0}
