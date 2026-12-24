@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dark.svg">
+  <img src="docs/logo/logo.svg" alt="钱去哪儿了" height="88">
+</picture>
+
 # where-it-went
 
 **把银行账单丢给 Agent，换回一页看得懂的支出账单。**

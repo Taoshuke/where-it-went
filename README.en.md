@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo/icon.svg" alt="Where it went" height="96">
+
 # where-it-went
 
 **Hand your bank statements to an agent. Get back one page that shows where the money went.**
