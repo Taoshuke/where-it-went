@@ -6,7 +6,7 @@
 
 **Hand your bank statements to an agent. Get back one page that shows where the money went.**
 
-[See it](#see-it) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Any statement](#any-statement) · [中文](README.md)
+[See it](#see-it) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Any statement](#any-statement) · [Changelog](CHANGELOG.en.md) · [中文](README.md)
 
 </div>
 
@@ -31,7 +31,7 @@ where-it-went merges them, reconciles the balances, removes what was not spendin
 
 ![Map of cities with spending](docs/en/map.png)
 
-These pictures come from [`example`](example) in this repository. It is a real book: amounts and dates are unchanged, names and card numbers have been removed, and each city is replaced by a large city in the same state.
+The first two pictures come from [`example`](example) in this repository. It is a real book: amounts and dates are unchanged, names and card numbers have been removed, and each city is replaced by a large city in the same state. The map comes from the author's own book, with only large cities listed on the right.
 
 ## How it works
 
@@ -110,9 +110,11 @@ The agent reads and the program checks. When a statement shows its opening and c
 
 Categories are open too. When none fits, the agent adds one, such as Utilities.
 
-Without an agent, use CSV and say which columns hold the date, merchant and amount; [see how](where_it_went/importers/generic_csv.py).
+WeChat Pay statements in Excel and Alipay statements in CSV can be read directly.
 
-For now, amounts are in US dollars and the map covers the contiguous United States.
+Without an agent, use CSV for everything else and say which columns hold the date, merchant and amount; [see how](where_it_went/importers/generic_csv.py).
+
+Amounts can be in US dollars or Chinese yuan. Each is totalled on its own. If you have both, put daily exchange rates in `rates.csv` in the book folder, with the header `date,cny_per_usd`, and the page adds the combined total at the top, once in dollars and once in yuan. The map covers the whole world. The page comes in English and Chinese; switch at the top right.
 
 ## For agents
 
@@ -147,7 +149,7 @@ Follow this when a user asks you to use this project. They may not know the comm
 
 **Get the statements**
 
-1. Ask which cards and wallets they pay with. Names are enough; do not ask for full card numbers. Only US dollars are supported for now.
+1. Ask which cards and wallets they pay with. Names are enough; do not ask for full card numbers. US dollars and Chinese yuan are supported.
 2. Start with the one they use most. Move on to the next once they have seen a result.
 3. Look in the Downloads folder first. If there is no statement for that card, look up how to download one from that bank today, and tell the user where to click and which dates to choose. Prefer a CSV export, then PDF statements, then screenshots.
 4. The user signs in and downloads. Never ask for a password or a verification code.

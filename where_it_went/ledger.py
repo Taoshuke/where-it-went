@@ -11,13 +11,23 @@ from pathlib import Path
 from . import lang
 from .importers import FORMATS
 from .lang import L, items
-from .rules import OWN, ZELLE, ZELLE_IN, Rules, peer, toml
+from .rules import WALLET, ZELLE_IN, Rules, payee, peer, toml
 
 DATED = re.compile(r"(\d{4}-\d\d-\d\d)$")
 
 
+SYMBOLS = {"USD": "$", "CNY": "¥"}
+
+
 class BookError(Exception):
     """账本本身的问题，直接把说明给用户看。"""
+
+
+def currency(account):
+    c = account.get("currency", "USD")
+    if c not in SYMBOLS:
+        raise BookError(L(f"accounts.toml：账户 {account['id']} 的 currency 只能是 ", f"accounts.toml: currency of {account['id']} must be one of ") + items(SYMBOLS))
+    return c
 
 
 def create(book):
@@ -117,7 +127,7 @@ def drop_returned(rows, returned):
     """转出去又退回来的 Zelle 不算支出。"""
     def day(r): return date.fromisoformat(r["date"])
     incoming, used = [r for r in rows if r["why"] == ZELLE_IN], set()
-    for r in [r for r in rows if r["why"] == ZELLE]:
+    for r in [r for r in rows if r["kind"] == "支出" and peer(r["desc"])]:
         # 三天内（容得下一个周末）同一个人把同样的金额退回，可以分两笔退，视为转错
         near = [q for q in incoming if id(q) not in used and peer(q["desc"]) == peer(r["desc"]) and 0 <= (day(q) - day(r)).days <= 3]
         back = next((c for n in (1, 2) for c in combinations(near, n) if sum(q["amount"] for q in c) == -r["amount"]), None)
@@ -126,21 +136,107 @@ def drop_returned(rows, returned):
             r["kind"], r["why"] = "排除", "转错退回"
     # 隔得更久才还的看不出来，由用户逐笔写在 rules.toml 的 returned 里
     for item in returned:
-        sent, back = D(str(item["sent"])), D(str(item["back"]))
-        hit = next((r for r in rows if r["why"] == ZELLE and r["date"] == str(item["date"]) and peer(r["desc"]) == item["payee"].lower() and -r["amount"] == sent), None)
-        if not hit or not 0 < back <= sent:
+        sent = D(str(item["sent"]))
+        hit = next((r for r in rows if r["kind"] == "支出" and r["date"] == str(item["date"]) and peer(r["desc"]) == item["payee"].lower() and -r["amount"] == sent), None)
+        if not hit:
             raise BookError(L("rules.toml 里的 returned 没有对应的转账：", "No transfer matches this returned entry in rules.toml: ") + f"{item['date']} {item['payee']} {sent}")
-        if back == sent:
-            hit["kind"], hit["why"] = "排除", "已还回"
-        else:
-            hit["note"] = L(f"（转出 ${sent:,.2f}，已还回 ${back:,.2f}）", f" (${sent:,.2f} sent, ${back:,.2f} returned)")
-            hit["amount"] += back
+        hit["kind"], hit["why"] = "排除", "借还"
+
+
+def drop_exchanged(rows, exchanged):
+    """换汇：对方给了美元，这边转出人民币。由用户逐笔确认后写在 rules.toml 的 exchanged 里。替人转交的钱也写在这里，用 why 注明。"""
+    for item in exchanged:
+        hit = next((r for r in rows if r["kind"] == "支出" and payee(r["desc"]) == item["payee"].lower() and r["date"] == str(item["date"]) and -r["amount"] == D(str(item["amount"]))), None)
+        if not hit:
+            raise BookError(L("rules.toml 里的 exchanged 没有对应的转账：", "No transfer matches this exchanged entry in rules.toml: ") + f"{item['date']} {item['payee']} {item['amount']}")
+        hit["kind"], hit["why"] = "排除", item.get("why", "换汇")
+
+
+def same_person(rows, people):
+    """同一个人在微信和支付宝各有名字、账号，由用户在 rules.toml 的 people 里写明，统一换成一个昵称。"""
+    known = {k.lower(): nick for nick, keys in people.items() for k in keys}
+    for r in rows:
+        if r["section"] not in ("person", "code", "received"):
+            continue
+        out = r["section"] != "received"
+        who = r["desc"].split(" · ")[0] if r["section"] == "code" else payee(r["desc"]) if out else r["desc"].split(" · ", 1)[-1]
+        if nick := known.get(r.get("id", "").lower()) or known.get(who.lower()):
+            r["desc"] = (f"{m[0]}{nick}" if (m := WALLET.match(r["desc"])) else f"支付宝转账给 {nick}") if out else f"转账 · {nick}"
+            r["section"] = "person" if out else "received"
+
+
+def loans(moves):
+    """从和一个人的来往里找出借还，返回属于借还的那些笔。钱从哪一方先出去都算。
+
+    借还的特征是还清：一笔等额还回，或者分几笔还，加起来等于借的数，允许多还一点。
+    还没还完的，要已经分几次还过、还了三分之一以上才算。只转回来一点零头不算。
+    """
+    hit = set()
+    for i, a in enumerate(moves):
+        if i not in hit:
+            j = next((j for j in range(i + 1, len(moves)) if j not in hit and moves[j] == -a), None)
+            if j is not None:
+                hit |= {i, j}
+    rest = [i for i in range(len(moves)) if i not in hit]
+    while rest:
+        first, lent, repaid, times, end = moves[rest[0]], D(0), D(0), 0, None
+        for n, i in enumerate(rest):
+            if (moves[i] > 0) == (first > 0):
+                lent += abs(moves[i])
+            else:
+                repaid, times = repaid + abs(moves[i]), times + 1
+            if repaid >= lent * D("0.98"):
+                end = n + 1 if repaid <= lent * D("1.15") else 0
+                break
+        if end is None and times > 1 and repaid * 3 >= lent:
+            end = len(rest)
+        if end:
+            hit |= set(rest[:end])
+        rest = rest[end or 1:]
+    return hit
+
+
+def drop_loans(rows):
+    """借还不算支出，整笔不算；不是借还的一分不减。换汇和代转已经排除，不参与。"""
+    people = {}
+    for r in sorted(rows, key=lambda r: (r["date"], r.get("time", ""))):
+        # 几块钱的红包不是借还
+        if abs(r["amount"]) >= 10:
+            if r["section"] == "received":
+                people.setdefault(r["desc"].split(" · ", 1)[-1].lower(), []).append(r)
+            elif r["section"] == "person" and r["kind"] == "支出":
+                people.setdefault(payee(r["desc"]), []).append(r)
+    for moves in people.values():
+        for i in loans([r["amount"] for r in moves]):
+            if moves[i]["section"] == "person":
+                moves[i]["kind"], moves[i]["why"] = "排除", "借还"
+
+
+def drop_remitted(rows):
+    """汇款在汇出的银行卡上已经算过支出。到账后从零钱付出去的钱先用它抵，免得算两次。只抵整笔，不把一笔拆开。"""
+    left = Counter()
+    for r in rows:
+        if r["section"] == "remittance":
+            left[r["account"]] += r["amount"]
+        elif r.get("wallet") and r["section"] != "returned" and r["amount"] < 0 and -r["amount"] <= left[r["account"]]:
+            left[r["account"]] += r["amount"]
+            if r["kind"] == "支出":
+                r["kind"], r["why"] = "排除", "汇款已计入"
 
 
 def build(book):
     conf, rows, checked, notices, asof = load(book)
     rules = Rules(book, conf.get("owner", []))
+    same_person(rows, rules.people_names)
     for r in rows:
         r["kind"], r["why"] = rules.classify(r["desc"], r["amount"], r["section"])
     drop_returned(rows, rules.returned)
+    drop_exchanged(rows, rules.exchanged)
+    if rules.loans_offset:
+        drop_loans(rows)
+    if rules.remittances_counted:
+        drop_remitted(rows)
+    # 早于这一天的只用来判断借还，不进账单
+    if since := conf.get("since"):
+        rows = [r for r in rows if r["date"] >= str(since)]
     return conf, rules, rows, checked, notices, asof

@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from .ledger import BookError
-from .rules import peer, toml
+from .rules import payee, peer, toml
 
 SKIP = {".git", "output", "__pycache__", ".venv", "node_modules"}
 
@@ -19,23 +19,29 @@ def secrets(book):
     tx = book / "output" / "transactions.csv"
     if tx.exists():
         with open(tx, encoding="utf-8-sig", newline="") as f:
-            words["收款人"] |= {peer(r["desc"]) for r in csv.DictReader(f)}
+            words["收款人"] |= {n for r in csv.DictReader(f) for n in (peer(r["desc"]), payee(r["desc"]))}
     common = toml(Path(__file__).parent / "common_rules.toml")
     words["商家"] = set(mine.get("merchants", {})) - set(common["merchants"])
+    known = set()
+    for name in ("us_cities.csv", "world_cities.csv"):
+        with open(Path(__file__).parent / name, encoding="utf-8", newline="") as f:
+            known |= {r["name"] for r in csv.DictReader(f)}
+    # 支付宝自己的功能名，以及恰好是城市名里一个词的昵称，不算
+    parts = {w.lower() for n in known for w in n.split()}
+    words["收款人"] = {w for w in words["收款人"] if not w.startswith("支付宝") and w.lower() not in parts}
     cities = book / "cities.csv"
     if cities.exists():
         with open(cities, encoding="utf-8-sig", newline="") as f:
             mine_cities = {r["name"] for r in csv.DictReader(f)}
         # 通用城市表里本来就有的大城市不算泄露
-        with open(Path(__file__).parent / "us_cities.csv", encoding="utf-8", newline="") as f:
-            words["城市"] = mine_cities - {r["name"] for r in csv.DictReader(f)}
+        words["城市"] = mine_cities - known
     words["本机路径"] = {str(Path.home()), str(Path.home()).replace("\\", "/")}
-    return {k: {w for w in v if len(w) > 3} for k, v in words.items()}
+    return {k: {w for w in v if len(w) > (3 if w.isascii() else 2)} for k, v in words.items()}
 
 
 def check(root, book):
     found, files = [], 0
-    patterns = [(kind, w, re.compile(rf"(?<![\w.]){re.escape(w)}(?!\w|\.\d)", re.I)) for kind, ws in secrets(book).items() for w in ws]
+    patterns = [(kind, w, re.compile(rf"(?<![\w.]){re.escape(w)}(?!\w|\.\d)" if w.isascii() else re.escape(w), re.I)) for kind, ws in secrets(book).items() for w in ws]
     for path in sorted(root.rglob("*")):
         if not path.is_file() or book in path.parents or SKIP & set(path.relative_to(root).parts):
             continue

@@ -9,7 +9,6 @@ ignore_payees = []
 # date = "2026-01-15"
 # payee = "收款人姓名，小写"
 # sent = 100
-# back = 100
 
 [categories]
 # 认不出的商家列在 output/unclassified.csv，在这里补上归到哪一类。

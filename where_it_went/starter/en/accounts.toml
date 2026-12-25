@@ -13,7 +13,7 @@ owner = []
 # color = "#14296b"
 
 # One block per kind of file. files is relative to this folder.
-# format is one of boa-debit-pdf, boa-credit-pdf, robinhood-csv, csv.
+# format is one of boa-debit-pdf, boa-credit-pdf, robinhood-csv, wechat-xlsx, alipay-csv, csv.
 # csv reads any bank's export. Say which column is which under options.
 # [[sources]]
 # format = "csv"

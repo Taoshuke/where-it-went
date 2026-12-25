@@ -9,6 +9,7 @@
 *.csv
 !/example/statements/*.csv
 !/where_it_went/us_cities.csv
+!/where_it_went/world_cities.csv
 
 __pycache__/
 *.pyc

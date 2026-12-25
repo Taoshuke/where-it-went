@@ -14,7 +14,7 @@ owner = []
 # color = "#14296b"
 
 # 每种原始文件一段，files 相对于本文件夹。
-# format 可用 boa-debit-pdf、boa-credit-pdf、robinhood-csv、csv。
+# format 可用 boa-debit-pdf、boa-credit-pdf、robinhood-csv、wechat-xlsx、alipay-csv、csv。
 # csv 适用于各家导出的流水，在 options 里写明哪一列是什么。
 # [[sources]]
 # format = "csv"

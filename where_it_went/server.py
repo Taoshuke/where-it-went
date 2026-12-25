@@ -24,7 +24,7 @@ from . import page
 from .lang import CHINESE, L, items, nm
 from .importers import FORMATS, generic_csv
 from .ledger import BookError, create
-from .rules import HERE, UNKNOWN, ZELLE, chinese_keys, toml
+from .rules import HERE, PERSON, UNKNOWN, chinese_keys, toml
 
 NOT_COUNTED = "不计入"
 GUIDE = """这是用户的个人支出账本。用户给你账单文件时，按这个次序做：
@@ -33,7 +33,7 @@ GUIDE = """这是用户的个人支出账本。用户给你账单文件时，按
 3. 其他文件，包括没有内置读法的 PDF、截图、照片和表格，都由你自己打开读出每一笔，用 add_transactions 收进账本。账单上有期初和期末余额就一定要填，程序靠它发现读错和读漏的。对不上就回去重读，不要改数字凑平。
 4. 结果里有 unclassified 时，用 add_rule 逐个归类。商家名或文件自带的类别说得清是什么店，就直接归类，并把依据告诉用户。两样都看不出来的才问，不要猜。现有类别都不合适时新增一个，例如水电燃气，不要硬塞进不相干的类别。
 5. 用两三句话告诉用户结果：净支出多少，减掉了哪些退款，哪些没有算以及原因，自己判断归类的商家和依据，网页在哪里。不要逐笔罗列，用户问了再说。
-账本只按美元计。文件是人民币或别的币种时，先告诉用户会被当成美元，等用户决定，不要直接收。
+账户分美元和人民币，用 add_account 的 currency 写明，两种各自统计，这里返回的数字从不折算相加。账本文件夹里有 rates.csv（表头 date,cny_per_usd，每日汇率）时，网页最上面另写两种货币的合计，折成美元和折成人民币的各一个。别的币种还不支持，先告诉用户，不要直接收。微信支付账单的 Excel 和支付宝账单的 CSV 可以直接读。
 查账用 spending，数字以它返回的为准，不要自己估算。
 收款人是不是用户本人、一笔转账算不算支出，由用户决定，先问再用 ignore_payee。"""
 GUIDE_EN = """This is the user's personal spending book. When they give you a statement file:
@@ -42,7 +42,7 @@ GUIDE_EN = """This is the user's personal spending book. When they give you a st
 3. Anything else, including PDFs without a built-in reader, screenshots, photos and spreadsheets: open it yourself, read every transaction and add them with add_transactions. Always give the opening and closing balance when the statement shows them; that is how misread and missing rows are caught. If they do not add up, read the file again. Never adjust numbers to fit.
 4. If the result has unclassified merchants, sort each with add_rule. If the merchant name or the category in the file makes clear what it is, sort it and tell the user what you based it on. Ask only when neither does. Do not guess. If no category fits, add one, such as Utilities, rather than forcing a poor match.
 5. Tell the user the result in two or three sentences: net spending, which refunds were subtracted, what was not counted and why, which merchants you sorted yourself and on what basis, and where the page is. Do not list every transaction unless asked.
-Amounts are in US dollars only. If a file is in another currency, tell the user it would be read as dollars and wait for their decision.
+Accounts are in US dollars or Chinese yuan, set by currency in add_account. The two are totalled separately, and the figures returned here are never converted or added. If the book folder has a rates.csv (header date,cny_per_usd, one daily rate per row), the page also shows the combined total, once in dollars and once in yuan. Other currencies are not supported; tell the user and do not add the file. WeChat Pay Excel bills and Alipay CSV bills can be read as is.
 Answer questions about spending with the spending tool and use its numbers as they are.
 Whether a payee is the user themselves, or a transfer counts as spending, is the user's decision. Ask before using ignore_payee."""
 
@@ -100,12 +100,12 @@ def summary(made, limit=40):
     for r in made["todo"]:
         unknown[r["desc"]][0] += 1
         unknown[r["desc"]][1] += -r["amount"]
-    tx = made["data"]["tx"]
+    sums = {c: {"total": x["total"] / 100, "count": x["count"], "by_year": {y: v / 100 for y, v in sorted(x["by_year"].items())}} for c, x in page.totals(made["data"]).items()}
+    # 只有一种货币时直接写，多种时按货币分开写，免得被加在一起
+    one = next(iter(sums.values()), {"total": 0, "count": 0, "by_year": {}}) if len(sums) < 2 else {"by_currency": sums}
     return {
         "page": str(made["page"]),
-        "total": sum(t[5] for t in tx) / 100,
-        "count": len(tx),
-        "by_year": {y: sum(t[5] for t in tx if t[0].startswith(y)) / 100 for y in made["data"]["years"]},
+        **one,
         "statements_reconciled": made["checked"],
         "notices": made["notices"],
         "unclassified": [{"desc": d, "count": n, "amount": float(a)} for d, (n, a) in sorted(unknown.items(), key=lambda x: -abs(x[1][1]))[:limit]],
@@ -261,11 +261,11 @@ def create_server(path, lang=None):
             "categories": shown(),
         }
 
-    @tool("Create an account, and the book itself if there is none yet.\n\nid uses lowercase letters, digits and hyphens, e.g. chase-credit. name is shown on the page. last4 is the last four digits of the card, optional. Never enter the full number.")
-    def add_account(id: str, name: str, last4: str = "") -> dict[str, Any]:
+    @tool("Create an account, and the book itself if there is none yet.\n\nid uses lowercase letters, digits and hyphens, e.g. chase-credit. name is shown on the page. last4 is the last four digits of the card, optional. Never enter the full number. currency is USD or CNY.")
+    def add_account(id: str, name: str, last4: str = "", currency: Literal["USD", "CNY"] = "USD") -> dict[str, Any]:
         """新建一个账户，还没有账本时会一并建好。
 
-        id 用小写英文、数字和连字符，例如 chase-credit。name 是页面上显示的名字。last4 是卡号末四位，可以不填，不要填完整卡号。
+        id 用小写英文、数字和连字符，例如 chase-credit。name 是页面上显示的名字。last4 是卡号末四位，可以不填，不要填完整卡号。currency 是 USD 或 CNY。
         """
         if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", id):
             raise ToolError(L("id 只能用小写英文、数字和连字符", "id may only use lowercase letters, digits and hyphens"))
@@ -280,7 +280,7 @@ def create_server(path, lang=None):
             if "accounts" not in doc:
                 doc["accounts"] = tomlkit.aot()
             t = tomlkit.table()
-            t.update({"id": id, "name": name} | ({"last4": last4} if last4 else {}))
+            t.update({"id": id, "name": name} | ({"last4": last4} if last4 else {}) | ({"currency": currency} if currency != "USD" else {}))
             doc["accounts"].append(t)
         book.edit("accounts.toml", change)
         return {"added": id, "next": L("用 add_file 收进这个账户的账单", "Add this account's statements with add_file")}
@@ -296,7 +296,7 @@ def create_server(path, lang=None):
         if fmt:
             days = [r["date"] for r in result["rows"]]
             return {"format": fmt, "count": len(days), "from": min(days, default=None), "to": last_day(result), "next": L("直接用 add_file，不用写 options", "Use add_file as is, no options needed")}
-        if p.suffix.lower() == ".pdf":
+        if p.suffix.lower() != ".csv":
             return {"format": None, "next": L("没有这家银行的内置读法。请你自己打开这份 PDF 读出每一笔，用 add_transactions 收进账本", "There is no built-in reader for this bank. Open the PDF yourself, read every transaction and add them with add_transactions")}
         head = generic_csv.decode(p.read_bytes()).splitlines()[:30]
         return {"format": None, "head": [re.sub(r"\d{9,}", L("（长号码）", "(long number)"), line)[:300] for line in head], "options_help": L(generic_csv.__doc__, generic_csv.HELP_EN), "next": L("根据表头写出 options，再用 add_file", "Write options from the header, then use add_file")}
@@ -410,10 +410,12 @@ def create_server(path, lang=None):
         book.stamp = None
         return summary(book.make())
 
-    @tool("Look up spending. Amounts are US dollars with refunds subtracted.\n\nperiod is 2026 or 2026-07, empty for all. category takes a category or subcategory. account is an account id.\ntext searches merchant names and descriptions. limit is how many of the largest transactions to list, at most 100.", read_only=True)
+    @tool("Look up spending, with refunds subtracted. Each call covers one currency: currency is USD or CNY, by default that of account, or the book's first. other_currencies lists what else the book holds.\n\nperiod is 2026 or 2026-07, empty for all. category takes a category or subcategory. account is an account id.\ntext searches merchant names and descriptions. limit is how many of the largest transactions to list, at most 100.", read_only=True)
     def spending(period: str = "", category: str = "", account: str = "", text: str = "",
-                 group_by: Literal["year", "month", "category", "subcategory", "merchant", "account"] = "category", limit: int = 10) -> dict[str, Any]:
-        """查支出。金额是美元，退款已经冲减。
+                 group_by: Literal["year", "month", "category", "subcategory", "merchant", "account"] = "category", limit: int = 10, currency: Literal["", "USD", "CNY"] = "") -> dict[str, Any]:
+        """查支出，退款已经冲减。
+
+        一次只查一种货币。currency 写 USD 或 CNY，不写时跟着 account 走，都没写就用账本里的第一种。other_currencies 是账本里另外还有的货币。
 
         period 写 2026 或 2026-07，不写就是全部。category 可以写类别或子类。account 写账户 id。
         text 在商家名和描述里查找。limit 是另外列出金额最大的几笔，最多 100。
@@ -425,15 +427,18 @@ def create_server(path, lang=None):
         if period and not re.fullmatch(r"\d{4}(-\d\d)?", period):
             raise ToolError(L("period 写成 2026 或 2026-07", "Write period as 2026 or 2026-07"))
         known = categories()
-        if category and category not in {*known, *(s for ss in known.values() for s in ss), ZELLE, UNKNOWN}:
-            raise ToolError(L(f"没有类别「{category}」，可用的有 ", f"No category {category}. Use one of ") + items(map(nm, [*known, ZELLE, UNKNOWN])))
+        if category and category not in {*known, *(s for ss in known.values() for s in ss), PERSON, UNKNOWN}:
+            raise ToolError(L(f"没有类别「{category}」，可用的有 ", f"No category {category}. Use one of ") + items(map(nm, [*known, PERSON, UNKNOWN])))
         data = book.make()["data"]
         # 给用户看的是卡名和末四位，不是代号
         cards = [" ".join(filter(None, (a["name"], a["no"]))) for a in data["accts"]]
+        held = list(page.totals(data))
+        cur = currency or (data["accts"][accounts.index(account)]["cur"] if account else held[0] if held else "USD")
         groups, hits = defaultdict(lambda: [0, 0]), []
-        for day, acct, sub, name, desc, cents, _ in data["tx"]:
+        for t in data["tx"]:
+            day, acct, sub, name, desc, cents = t[:6]
             cat = data["subs"].get(sub, sub)
-            if not day.startswith(period) or (category and category not in (cat, sub)) or (account and accounts[acct] != account) or text.lower() not in f"{name} {desc}".lower():
+            if page.spent_in(data, t) != cur or not day.startswith(period) or (category and category not in (cat, sub)) or (account and accounts[acct] != account) or text.lower() not in f"{name} {desc}".lower():
                 continue
             hits.append({"date": day, "merchant": name, "amount": cents / 100, "category": nm(cat), "subcategory": nm(sub), "account": cards[acct]})
             g = groups[{"year": day[:4], "month": day[:7], "category": nm(cat), "subcategory": nm(sub), "merchant": name, "account": cards[acct]}[group_by]]
@@ -441,6 +446,7 @@ def create_server(path, lang=None):
             g[1] += 1
         order = sorted(groups.items()) if group_by in ("year", "month") else sorted(groups.items(), key=lambda x: -x[1][0])
         return {
+            "currency": cur, "other_currencies": [c for c in held if c != cur],
             "total": sum(c for c, _ in groups.values()) / 100, "count": len(hits), "data_until": data["asof"],
             "groups": [{"name": k, "amount": c / 100, "count": n} for k, (c, n) in order[:60]], "groups_total": len(groups),
             "largest": sorted(hits, key=lambda h: -h["amount"])[:max(0, min(limit, 100))],

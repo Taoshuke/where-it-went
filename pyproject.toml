@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "where-it-went"
-version = "0.1.0"
+version = "0.2.0"
 description = "把银行账单丢给 Agent，换回一页看得懂的支出账单"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = ["pypdfium2>=5,<6", "mcp>=2,<3", "tomlkit>=0.13,<1"]
+dependencies = ["pypdfium2>=5,<6", "mcp>=2,<3", "tomlkit>=0.13,<1", "openpyxl>=3.1,<4"]
 
 [project.scripts]
 where-it-went = "where_it_went.__main__:main"

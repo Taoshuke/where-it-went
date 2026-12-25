@@ -12,6 +12,8 @@ no_place = ['american air', 'delta air', 'united airl', 'flexcar', 'minutekey']
 "券商转账" = ['moomoo', 'futu', 'webull', 'robinhood securities', 'interactive brok', 'tiger brok', 'fidelity', 'schwab', 'vanguard', 'e\*trade', 'coinbase', 'robinhood(?!.*(ccb|card|credit))']
 "信用卡还款" = ['robinhood', 'syf paymnt', 'payment to crd', 'payment from chk', 'online payment', 'online/mobile payment', 'payment - thank', 'payment-thank', 'payment thank you', 'autopay', 'credit crd', 'crcardpmt', '\bepay\b', '^atm payment', 'transfer payment return', 'ach payment refund', 'des:paymnt']
 "自有账户划转" = ['one finance', 'onepay\*transfer', 'online banking transfer', 'online transfer', 'transfer to savings', 'transfer from savings', 'apple cash']
+# 分期买的东西在买的时候已经算过
+"分期还款" = ['分期乐', '账单还款', 'ppdai', '花呗', '白条', '小赢普惠']
 "银行更正" = ['c/h accounting', 'bal inq']
 "卡返现" = ['cashreward', 'cash rewards statement', 'reward points credit', 'cash ?back']
 
@@ -26,14 +28,38 @@ no_place = ['american air', 'delta air', 'united airl', 'flexcar', 'minutekey']
 "购车、车贷与维修" = ['carvana', 'carmax', 'bridgecrest', 'precision tune', 'autozone', "o'reilly", 'advance auto', 'jiffy lube', 'pep boys', 'take 5 #', 'valvoline']
 "租车" = ['flexcar', 'hertz', 'enterprise rent', 'avis rent', 'budget rent', 'alamo rent', 'national car', 'turo\b', 'zipcar']
 "油费与路途补给" = ['\b76 -', 'quiktrip', 'citgo', '^shell ', 'amoco', 'bp#', 'chevron', 'circle k', 'conoco', 'exxon', 'gulf oil', "love's", 'marathon', 'murphy', 'phillips 66', 'pilot travel', 'flying j', 'quick chek', 'shell (oil|service)', 'sunoco', 'speedway', 'valero', 'texaco', 'wawa', 'sheetz', '7-eleven', 'racetrac', "buc-ee's"]
-"旅行与出行" = ['american ai', 'paypal \*american', 'spirit airl', 'delta air', 'united airl', 'jetblue', 'southwest air', 'alaska air', 'frontier airl', 'amtrak', 'greyhound', 'expedia', 'booking\.com', 'airbnb', 'marriott', 'hilton', 'hyatt', 'motel 6', 'busbud', 'clarion', 'mta\*', 'uber(?! ?eats)', 'lyft', 'e-?zpass', 'parking', 'parkmobile']
-"寄递" = ['\bups\b', 'ups\*', 'ups store', 'usps', 'fedex', 'dhl', 'pirate ship', 'cainiao']
-"通讯与网络" = ['boost', '\bmint\b', 'us ?mobile', 'verizon', 't-mobile', 'at&t', 'xfinity', 'comcast', 'spectrum', 'google \*fi\b', 'visible']
-"软件与订阅" = ['anthropic', 'claude', 'openai', 'deepseek', 'notion', 'google (?!\*amazon)', 'apple\.com/bill', 'apple\.com bill', 'kindle', 'expressvpn', 'privateinte', 'gofullpage', 'fish\.audio', 'intuit', 'quickbooks', 'wix', 'cloudflare', 'spaceship', 'namecheap', 'godaddy', 'x corp', 'microsoft', 'github', 'adobe', 'dropbox', 'netflix', 'spotify', 'hulu', 'disney ?plus', 'youtube', 'kikoff', 'gold annual']
+"旅行与出行" = ['american ai', 'paypal \*american', 'spirit airl', 'delta air', 'united airl', 'jetblue', 'southwest air', 'alaska air', 'frontier airl', 'amtrak', 'greyhound', '同程', '携程', '去哪儿', '12306', '中铁网络', '中国铁路', '列车补票', '滴滴', '曹操', '万顺叫车', '电单车', '共享单车', 'expedia', 'booking\.com', 'airbnb', 'marriott', 'hilton', 'hyatt', 'motel 6', 'busbud', 'clarion', 'mta\*', 'uber(?! ?eats)', 'lyft', 'e-?zpass', 'parking', 'parkmobile']
+"寄递" = ['\bups\b', 'ups\*', 'ups store', 'usps', 'fedex', 'dhl', 'pirate ship', 'cainiao', '菜鸟', '速递', '快递', '顺丰']
+"通讯与网络" = ['boost', '\bmint\b', 'us ?mobile', 'verizon', 't-mobile', 'at&t', 'xfinity', 'comcast', 'spectrum', 'google \*fi\b', 'visible', '手机充值', '中国移动', '中国联通', '中国电信', '话费']
+"软件与订阅" = ['anthropic', 'claude', 'openai', 'deepseek', 'notion', 'google (?!\*amazon)', 'apple\.com/bill', 'apple\.com bill', 'kindle', 'expressvpn', 'privateinte', 'gofullpage', 'fish\.audio', 'intuit', 'quickbooks', 'wix', 'cloudflare', 'spaceship', 'namecheap', 'godaddy', 'x corp', 'microsoft', 'github', 'adobe', 'dropbox', 'netflix', 'spotify', 'hulu', 'disney ?plus', 'youtube', 'kikoff', 'gold annual', 'wps', '有道', '网盘', '小宇宙', '深度求索', '会员']
 "银行手续费与利息" = ['maintenance fee', 'wire transfer fee', 'interest charge', 'overdraft', 'late fee', 'annual fee', 'foreign transaction fee']
-"餐饮" = ['chipotle', 'starbucks', 'subway', "wendy's", 'burger king', 'chick-fil-a', 'popeyes', "domino's", 'five guys', 'shake shack', 'cke\*', 'dunkin', 'doordash', 'uber ?eats', 'grubhub', 'hungrypanda', 'fantuan', 'ivsvend', 'nayax', 'ctlp\*', 'snack bar', 'kfc', 'mcdonald', 'panda express', 'qdoba', 'sonic', 'taco bell', 'pizza', 'restaurant', 'cafe\b', 'coffee', 'sushi', 'ramen', '\bpho\b']
-"超市与食品" = ['acme', '\bbjs', 'costco', 'jmart', '99 ranch', 'h ?mart\b', 'stop & shop', 'weee', 'yami', 'samsclub', "sam's club", 'total wine', 'wal-?mart', 'wm supercenter', 'dollar general', 'dollar tree', 'family dollar', '^target', 'kroger', 'safeway', 'publix', 'aldi\b', 'lidl', "trader joe", 'whole ?foods', 'wegmans', 'food lion', 'h-e-b', 'instacart', 'asian (super)?market', 'supermarket', 'grocery']
-"网购与购物" = ['amazon', 'amzn', 'temu', 'taobao', 'aliexpress', 'shein', 'etsy', 'ebay', 'newegg', 'best ?buy', 'apple\.com/us', 'burlington', 'old navy', 'ross store', 'marshalls', 'tj ?maxx', "macy's", 'uniqlo', "levi's", 'timberland', 'llbean', 'paypal \*rei', '\bnike\b', 'samsonite', "lowe's", 'home depot', 'ikea', 'wayfair', 'minutekey', 'backcountry', 'tractor supply']
+"餐饮" = ['chipotle', 'starbucks', 'subway', "wendy's", 'burger king', 'chick-fil-a', 'popeyes', "domino's", 'five guys', 'shake shack', 'cke\*', 'dunkin', 'doordash', 'uber ?eats', 'grubhub', 'hungrypanda', 'fantuan', 'ivsvend', 'nayax', 'ctlp\*', 'snack bar', 'kfc', 'mcdonald', 'panda express', 'qdoba', 'sonic', 'taco bell', 'pizza', 'restaurant', 'cafe\b', 'coffee', 'sushi', 'ramen', '\bpho\b', '美团', '饿了么', '餐饮', '必胜客', '肯德基', '麦当劳', '永和大王', '小杨生煎', '老乡鸡', '捞面', '馄饨', '快餐', '小吃', '包子', '奶茶', '茶饮']
+"超市与食品" = ['acme', '\bbjs', 'costco', 'jmart', '99 ranch', 'h ?mart\b', 'stop & shop', 'weee', 'yami', 'samsclub', "sam's club", 'total wine', 'wal-?mart', 'wm supercenter', 'dollar general', 'dollar tree', 'family dollar', '^target', 'kroger', 'safeway', 'publix', 'aldi\b', 'lidl', "trader joe", 'whole ?foods', 'wegmans', 'food lion', 'h-e-b', 'instacart', 'asian (super)?market', 'supermarket', 'grocery', '超市', '便利店', '果品']
+"网购与购物" = ['amazon', 'amzn', 'temu', 'taobao', 'aliexpress', 'shein', 'etsy', 'ebay', 'newegg', 'best ?buy', 'apple\.com/us', 'burlington', 'old navy', 'ross store', 'marshalls', 'tj ?maxx', "macy's", 'uniqlo', "levi's", 'timberland', 'llbean', 'paypal \*rei', '\bnike\b', 'samsonite', "lowe's", 'home depot', 'ikea', 'wayfair', 'minutekey', 'backcountry', 'tractor supply', '淘宝', '拼多多', '京东', '天猫', '电脑', '文具']
+
+# 支付宝账单自带的分类，商家名看不出类别时才用
+[alipay]
+"餐饮美食" = "餐饮"
+"日用百货" = "网购与购物"
+"服饰装扮" = "网购与购物"
+"数码电器" = "网购与购物"
+"家居家装" = "网购与购物"
+"运动户外" = "网购与购物"
+"美容美发" = "网购与购物"
+"母婴亲子" = "网购与购物"
+"文化休闲" = "网购与购物"
+"教育培训" = "网购与购物"
+"商业服务" = "网购与购物"
+"生活服务" = "网购与购物"
+"其他" = "网购与购物"
+"信用借还" = "网购与购物"
+"爱车养车" = "购车、车贷与维修"
+"交通出行" = "旅行与出行"
+"酒店旅游" = "旅行与出行"
+"医疗健康" = "医疗与视力"
+"充值缴费" = "通讯与网络"
+"公共服务" = "税费与政府收费"
+"保险" = "保险"
 
 # 类别里再细分，按先后匹配。空的那一项放最后，接住前面都不中的
 [subcategories."购车、车贷与维修"]
@@ -42,8 +68,8 @@ no_place = ['american air', 'delta air', 'united airl', 'flexcar', 'minutekey']
 [subcategories."保险"]
 "汽车保险" = []
 [subcategories."旅行与出行"]
-"机票" = ['american ai', 'paypal \*american', 'spirit airl', 'delta air', 'united airl', 'jetblue', 'southwest air', 'alaska air', 'frontier airl']
-"酒店与预订" = ['expedia', 'booking\.com', 'airbnb', 'marriott', 'hilton', 'hyatt', 'motel 6', 'clarion']
+"机票" = ['american ai', 'paypal \*american', 'spirit airl', 'delta air', 'united airl', 'jetblue', 'southwest air', 'alaska air', 'frontier airl', '航空', 'airlines', '机票', '航服']
+"酒店与预订" = ['expedia', 'booking\.com', 'airbnb', 'marriott', 'hilton', 'hyatt', 'motel 6', 'clarion', '酒店', '民宿', '· 酒店旅游$']
 "交通与停车" = []
 [subcategories."超市与食品"]
 "综合超市" = ['wal-?mart', 'wm supercenter', 'costco', 'acme', 'stop & shop', '\bbjs', '^target', 'samsclub', "sam's club", 'dollar', 'total wine', 'kroger', 'safeway', 'publix', 'aldi\b', 'lidl', 'trader joe', 'whole ?foods', 'wegmans', 'food lion', 'h-e-b', 'instacart']
@@ -57,12 +83,12 @@ no_place = ['american air', 'delta air', 'united airl', 'flexcar', 'minutekey']
 [subcategories."法律服务"]
 "律师与罚单申诉" = []
 [subcategories."网购与购物"]
-"数码电器" = ['apple\.com/us', 'newegg', 'best ?buy']
-"家装与工具" = ["lowe's", 'home depot', 'ikea', 'wayfair', 'tractor supply', 'minutekey']
-"服装与户外" = ['burlington', 'old navy', 'ross store', 'marshalls', 'tj ?maxx', "macy's", 'uniqlo', "levi's", 'timberland', 'llbean', 'paypal \*rei', '\bnike\b', 'samsonite', 'backcountry']
+"数码电器" = ['apple\.com/us', 'newegg', 'best ?buy', '· 数码电器$']
+"家装与工具" = ["lowe's", 'home depot', 'ikea', 'wayfair', 'tractor supply', 'minutekey', '· 家居家装$']
+"服装与户外" = ['burlington', 'old navy', 'ross store', 'marshalls', 'tj ?maxx', "macy's", 'uniqlo', "levi's", 'timberland', 'llbean', 'paypal \*rei', '\bnike\b', 'samsonite', 'backcountry', '· (服饰装扮|运动户外)$']
 "网购平台" = []
 [subcategories."软件与订阅"]
-"AI 工具" = ['anthropic', 'claude', 'openai', 'deepseek', 'fish\.audio']
+"AI 工具" = ['anthropic', 'claude', 'openai', 'deepseek', '深度求索', 'fish\.audio']
 "Google 与 Apple" = ['google', 'apple\.com']
 "其他软件与会员" = []
 [subcategories."通讯与网络"]
@@ -141,7 +167,17 @@ no_place = ['american air', 'delta air', 'united airl', 'flexcar', 'minutekey']
 "X" = ['^x corp']
 "76" = ['^76 -']
 "GoFullPage" = ['gofullpage']
-"淘宝" = ['taobao']
+"淘宝" = ['taobao', '淘宝']
+"拼多多" = ['拼多多']
+"分期乐" = ['分期乐']
+"铁路 12306" = ['中铁网络', '中国铁路']
+"同程旅行" = ['同程']
+"携程" = ['携程']
+"滴滴出行" = ['滴滴']
+"美团" = ['^美团']
+"饿了么" = ['饿了么']
+"中国移动" = ['中国移动', '^手机充值']
+"微信提现手续费" = ['微信提现服务费']
 "菜鸟" = ['cainiao']
 "USPS" = ['usps']
 "Spaceship" = ['spaceship']

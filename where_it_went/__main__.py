@@ -41,16 +41,22 @@ def cmd_build(book, chosen):
     made = page.make(book, chosen)
     out, data, todo, checked = made["page"], made["data"], made["todo"], made["checked"]
     if data["lang"] == "en":
-        print(f"{len(data['tx']):,} transactions, ${sum(t[5] for t in data['tx']) / 100:,.2f} in total" + (f", {checked} statements reconciled" if checked else ""))
+        for one in page.totals(data).values():
+            print(f"{one['count']:,} transactions, {one['sign']}{one['total'] / 100:,.2f} in total")
+        if checked:
+            print(f"{checked} statements reconciled")
         if todo:
             print(f"{len(todo)} could not be categorized. See {out.parent / 'unclassified.csv'}, add rules to rules.toml and run this again")
         for n in made["notices"]:
             print(f"Note: {n}")
         print(f"Page: {out}")
         return
-    for y in data["years"]:
-        print(f"{y} 年 ${sum(t[5] for t in data['tx'] if t[0].startswith(y)) / 100:,.2f}")
-    print(f"共 {len(data['tx'])} 笔支出，合计 ${sum(t[5] for t in data['tx']) / 100:,.2f}" + (f"，{checked} 份月结单余额对上" if checked else ""))
+    for one in page.totals(data).values():
+        for y, v in sorted(one["by_year"].items()):
+            print(f"{y} 年 {one['sign']}{v / 100:,.2f}")
+        print(f"共 {one['count']} 笔支出，合计 {one['sign']}{one['total'] / 100:,.2f}")
+    if checked:
+        print(f"{checked} 份月结单余额对上")
     for n in made["notices"]:
         print(f"提示：{n}")
     if todo:
