@@ -6,63 +6,39 @@
 
 **Hand your bank statements to an agent. Get back one page that shows where the money went.**
 
-[See it](#see-it) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Any statement](#any-statement) · [Changelog](CHANGELOG.en.md) · [中文](README.md)
+[Get started](#get-started) · [See it](#see-it) · [Why the numbers add up](#why-the-numbers-add-up) · [Supported statements](#supported-statements) · [Your data](#your-data) · [Changelog](CHANGELOG.en.md) · [中文](README.md)
 
 </div>
 
 ![The spending page, by year, month, card and category](docs/en/screenshot.png)
 
-Your spending is spread over several cards and wallets, mixed with card payments, transfers to yourself and refunds. No single statement tells you what you actually spent.
+You cannot find out what you spent in a year by adding up your statements. A purchase shows up once on the card and again when you pay the card off. Money you move to yourself looks spent, and refunds are mixed in.
 
-where-it-went merges them, reconciles the balances, removes what was not spending, and sorts the rest.
+where-it-went merges every statement, counts each purchase once, reconciles the balances to the cent, sorts it all into categories, and writes one web page.
 
-- **The numbers add up.** A one-cent difference or a missing statement stops the build and names the file
-- **Nothing is counted twice.** A purchase counts once, the card payment does not, and refunds are subtracted
-- **No manual entry.** Hand the files to an agent, or build the page yourself with one command
-- **It stays on your computer.** The program never goes online, and the result is one HTML file you can double-click
-
-## See it
-
-**Open any number to see what is behind it.** This is supermarkets and dining in 2026; scroll down for every transaction.
-
-![Supermarkets and dining in 2026, with monthly totals, subcategories and the largest purchases](docs/en/category.png)
-
-**See which cities the money went to.** Zoom the map, or pick a city to list everything you bought there.
-
-![Map of cities with spending](docs/en/map.png)
-
-## How it works
-
-On the left is what a bank statement says. On the right is what where-it-went makes of it:
-
-| On the statement | Amount | Result |
-|---|--:|---|
-| `CHECKCARD 0105 WAL-MART #1234 HOUSTON TX` | -52.10 | **Walmart**, supermarket, Houston |
-| `AMAZON MKTPLACE REFUND` | +23.99 | **Refund**, subtracted from online shopping |
-| `Online payment to CRD 0002` | -800.00 | **Not counted.** A card payment; the purchases already were |
-| `Zelle payment to ALEX SAMPLE` | -300.00 | **Not counted.** You paid yourself |
-| `SQ *QWXYZ LLC` | -18.00 | **Unknown.** Counted for now, and listed for you to sort |
-
-Every build takes four steps:
-
-1. **Read.** Whatever the format, every statement becomes the same date, merchant and amount. Transactions that appear in two files count once
-2. **Reconcile.** The opening balance plus every transaction must equal the closing balance, and each statement must continue from the last
-3. **Sort.** Your own rules come first, then the built-in ones for common merchants. Sort an unknown merchant once and it stays sorted
-4. **Build.** Everything is written into one self-contained HTML file
-
-## Quick start
-
-### Let an agent do it
+## Get started
 
 Send this to your agent:
 
-> Use https://github.com/Taoshuke/where-it-went to show me where my money went this year.
+```text
+Use https://github.com/Taoshuke/where-it-went to show me where my money went this year.
+```
 
-It sets itself up. If you have not downloaded any statements yet, it tells you where to get them.
+It sets itself up, asks which cards you use, and tells you where to download the statements. You sign in to your bank and save the files.
 
-The agent needs to run commands on your computer and support MCP. Claude Code does both.
+The agent needs to run commands on your computer and support MCP. Claude Code does both. You can also [run it yourself](#run-it-yourself).
 
-When you have a new statement later, just hand it over:
+## See it
+
+**Open any number to see what is behind it.** This is groceries and dining in 2026. Scroll down for every transaction.
+
+![Groceries and dining in 2026, with monthly totals, subcategories and the largest transactions](docs/en/category.png)
+
+**See which cities the money went to.** Pick a city to list everything you paid for there.
+
+![World map of cities with spending](docs/en/map.png)
+
+**When a new statement arrives, or you have a question, just tell the agent.**
 
 > **You:** Add freedom-card-december.csv from my Downloads folder. It is my Freedom credit card.
 >
@@ -74,47 +50,78 @@ When you have a new statement later, just hand it over:
 >
 > **Agent:** You spent **$444.76** eating out in 2026, across 30 transactions. Your biggest single meal out was $41.91 at a local restaurant on October 25.
 
-A file that does not reconcile is rejected, and your book stays as it was.
+## Why the numbers add up
 
-### Run it yourself
+An agent may read a statement, but the program does the arithmetic and the checking. On the left is what the bank wrote. On the right is what the program does with it.
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. There is nothing to clone; it takes care of Python and the dependencies.
+| On the statement | Amount | Result |
+|---|--:|---|
+| `CHECKCARD 0105 WAL-MART HOUSTON TX` | -52.10 | **Counted.** Walmart, supermarket, Houston |
+| `AMAZON MKTPLACE REFUND` | +23.99 | **Subtracted** from online shopping |
+| `Online payment to CRD 0002` | -800.00 | **Not counted.** You are paying off the card |
+| `Zelle payment to ALEX SAMPLE` | -300.00 | **Not counted.** You paid yourself |
+| `SQ *QWXYZ LLC` | -18.00 | **Unknown.** Counted for now, and listed for you to sort |
 
-See the result. This opens an example book in your browser:
+- **One cent off and it stops.** When a statement shows balances, the opening one plus every transaction must equal the closing one
+- **A missing statement is noticed.** PDF statements the program reads itself must continue from one to the next, in date and in balance, or you are told where the gap is
+- **A misread statement is not saved.** If the agent misses or misreads a row, the balance is off, the statement is rejected, and your existing data stays as it was
+- **You decide the categories.** Your rules come before the built-in ones. Sort a merchant once and it stays sorted
+
+## Supported statements
+
+| Statement | Read by | Checked against |
+|---|---|---|
+| Bank of America PDF | The program | Opening and closing balance, and the statement before it |
+| Robinhood credit card CSV | The program | The balance after every row |
+| WeChat Pay Excel | The program | The counts and amounts stated in the file |
+| Alipay CSV | The program | The counts stated in the file, plus the amount for income |
+| CSV from any other bank | The program, once you [say what each column is](where_it_went/importers/generic_csv.py) | The balance after every row, if there is such a column |
+| Other PDFs, screenshots, photos | The agent | The opening and closing balance on the statement |
+
+A statement that shows no balance cannot be checked, and the agent will tell you so.
+
+- **Currencies.** US dollars and Chinese yuan, each totalled on its own. If you have both, put daily exchange rates in `rates.csv` in the book folder, with the header `date,cny_per_usd`, and the page adds a combined total at the rate on the day of each payment
+- **Categories.** When none of the built-in ones fits, the agent adds one, such as Utilities
+- **Languages.** English and Chinese; switch at the top right of the page
+
+## Run it yourself
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. It takes care of Python and the dependencies, and there is nothing to clone.
+
+Take a look at the example. This opens it in your browser:
 
 ```sh
 uvx --from https://github.com/Taoshuke/where-it-went/archive/refs/heads/main.zip where-it-went demo --lang en
 ```
 
-Then use your own statements:
+For your own statements, install the program and create a folder for them:
 
 ```sh
 uv tool install https://github.com/Taoshuke/where-it-went/archive/refs/heads/main.zip
-where-it-went init --lang en    # creates a where-it-went folder in your home directory
-where-it-went build             # writes output/bills.html inside it
+where-it-went init --lang en
 ```
 
-Before running `build`, put your statements in `where-it-went/statements` and list your accounts in `accounts.toml`, following the comments there.
+1. Put your statements in `where-it-went/statements` in your home directory
+2. Open `where-it-went/accounts.toml` and list your accounts, following the comments there
+3. Run `where-it-went build`. The page is `where-it-went/output/bills.html`
+4. Merchants it does not recognize are listed in `output/unclassified.csv`. Give them a category in `rules.toml` and run `build` again
 
-Merchants it could not recognise are listed in `output/unclassified.csv`. Add them to `rules.toml` and run `build` again. Each month, drop in the new statements and run `build`.
+Each month, drop in the new statements and run `build`. To upgrade, run the install command again with `--reinstall`.
 
-## Any statement
+## Your data
 
-Any bank, any format. CSV exports, PDF statements, phone screenshots: if your agent can read it, it can go in.
-
-The agent reads and the program checks. When a statement shows its opening and closing balance, the program adds up what the agent read. One misread or missing row and the total is off, so the file is rejected. A statement without balances cannot be checked, and the agent will tell you so.
-
-Categories are open too. When none fits, the agent adds one, such as Utilities.
-
-WeChat Pay statements in Excel and Alipay statements in CSV can be read directly.
-
-Without an agent, use CSV for everything else and say which columns hold the date, merchant and amount; [see how](where_it_went/importers/generic_csv.py).
-
-Amounts can be in US dollars or Chinese yuan. Each is totalled on its own. If you have both, put daily exchange rates in `rates.csv` in the book folder, with the header `date,cny_per_usd`, and the page adds the combined total at the top, once in dollars and once in yuan. The map covers the whole world. The page comes in English and Chinese; switch at the top right.
+- **The program never goes online.** Apart from the download at install time, your statements, rules and page stay in the `where-it-went` folder on your computer. Delete it and they are gone
+- **An agent sees your statements.** Whatever it reads is sent to your model provider. If you do not want that, [run it yourself](#run-it-yourself)
+- **To publish your own version**, keep your book in the repository's `data` folder, which git ignores. Before publishing, run `python -m where_it_went check-private` to look for your name, card numbers and payees in every other file
 
 ## For agents
 
-Follow this when a user asks you to use this project. They may not know the command line and may not have any statements yet. Do whatever you can yourself.
+<details>
+<summary>Follow this when a user asks you to use this project</summary>
+
+<br>
+
+They may not know the command line and may not have any statements yet. Do whatever you can yourself.
 
 **Install**
 
@@ -155,11 +162,7 @@ Follow this when a user asks you to use this project. They may not know the comm
 
 Follow the instructions that come with the tools. Then tell the user how much they spent, where the page is and which cards are still missing. Say so if a statement had no balances to check.
 
-## Your data
-
-- Statements, card numbers and rules stay in the `where-it-went` folder on your computer. Delete it and they are gone
-- Apart from the download at install time, the program never goes online. When an agent does the work, the statements it reads are sent to your model provider
-- To change the code and publish your own version, keep your book in the repository's `data` folder, which git ignores. Before publishing, run `python -m where_it_went check-private` to look for your name, card numbers and payees in every other file
+</details>
 
 ## License
 
