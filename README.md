@@ -34,8 +34,6 @@ where-it-went 把它们合成一份，核对余额，去掉不是花销的钱，
 
 ![标出消费城市的地图](docs/map.png)
 
-前两张图来自仓库里的 [`example`](example)。它是一份真实账单，金额和日期没有改，人名和卡号已经隐去，城市换成了同一个州里的大城市。地图来自作者自己的账本，右边只列了大城市。
-
 ## 怎么工作
 
 银行账单上的原文是这样的，右边是 where-it-went 的处理：
@@ -81,15 +79,13 @@ Agent 要能在你的电脑上运行命令，并且支持 MCP，例如 Claude Co
 >
 > **Agent**　2026 年到现在，吃饭一共花了 **$444.76**，共 30 笔。最贵的一顿是 10/25 的本地餐馆，$41.91。
 
-这是 Agent 的实际回答，有删节。账本用的是上面那份示例，这张 Freedom 卡的账单是为演示编的。
-
 余额对不上的文件不会收进去，账本保持原样。
 
 ### 自己运行
 
 先装好 [uv](https://docs.astral.sh/uv/getting-started/installation/)。不用下载仓库，Python 和依赖由它处理。
 
-看一眼效果，运行后会在浏览器里打开上面那份账单：
+看一眼效果，运行后会在浏览器里打开一份示例账单：
 
 ```sh
 uvx --from https://github.com/Taoshuke/where-it-went/archive/refs/heads/main.zip where-it-went demo

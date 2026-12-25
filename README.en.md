@@ -31,8 +31,6 @@ where-it-went merges them, reconciles the balances, removes what was not spendin
 
 ![Map of cities with spending](docs/en/map.png)
 
-The first two pictures come from [`example`](example) in this repository. It is a real book: amounts and dates are unchanged, names and card numbers have been removed, and each city is replaced by a large city in the same state. The map comes from the author's own book, with only large cities listed on the right.
-
 ## How it works
 
 On the left is what a bank statement says. On the right is what where-it-went makes of it:
@@ -76,15 +74,13 @@ When you have a new statement later, just hand it over:
 >
 > **Agent:** You spent **$444.76** eating out in 2026, across 30 transactions. Your biggest single meal out was $41.91 at a local restaurant on October 25.
 
-These are an agent's actual answers, shortened. The book is the example above; the Freedom statement was made up for this demo.
-
 A file that does not reconcile is rejected, and your book stays as it was.
 
 ### Run it yourself
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. There is nothing to clone; it takes care of Python and the dependencies.
 
-See the result. This opens the page above in your browser:
+See the result. This opens an example book in your browser:
 
 ```sh
 uvx --from https://github.com/Taoshuke/where-it-went/archive/refs/heads/main.zip where-it-went demo --lang en
