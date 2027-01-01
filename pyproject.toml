@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "where-it-went"
-version = "0.2.0"
+version = "0.3.0"
 description = "把银行账单丢给 Agent，换回一页看得懂的支出账单"
 readme = "README.md"
 license = "MIT"

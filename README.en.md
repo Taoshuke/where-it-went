@@ -10,7 +10,7 @@
 
 </div>
 
-![The spending page, by year, month, card and category](docs/en/screenshot.png)
+![The spending page, by year, month, card and category, with subscriptions at the lower right](docs/en/screenshot.png)
 
 You cannot find out what you spent in a year by adding up your statements. A purchase shows up once on the card and again when you pay the card off. Money you move to yourself looks spent, and refunds are mixed in.
 
@@ -33,6 +33,8 @@ The agent needs to run commands on your computer and support MCP. Claude Code do
 **Open any number to see what is behind it.** This is groceries and dining in 2026. Scroll down for every transaction.
 
 ![Groceries and dining in 2026, with monthly totals, subcategories and the largest transactions](docs/en/category.png)
+
+**Know what you are signed up for.** The home page lists monthly and yearly subscriptions separately, each with its price and next payment date. Stopped ones are kept in the details.
 
 **See which cities the money went to.** Pick a city to list everything you paid for there.
 

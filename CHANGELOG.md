@@ -4,12 +4,16 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [未发布]
+## [0.3.0] - 2027-01-01
 
 ### 新增
 
 - 首页的「软件与订阅」换成「长期订阅」，只列还在订的，分开写明月付和年付的合计、每项金额和下次扣款日。已停的在明细里灰色显示，可以点开看每一笔
 - 认不出的订阅可以在 `rules.toml` 的 `[[subscriptions]]` 里写明，不再续订的写 `ended = true`
+
+### 变更
+
+- 「长期订阅」移到银行卡下面，「最大的几笔」移到最下面，并按剩下的高度增减笔数，左右两栏底边始终对齐
 
 ## [0.2.0] - 2026-12-25
 
@@ -48,5 +52,6 @@
 - 用 `uvx` 一行命令安装，`demo` 打开示例账单
 - 网页、设置文件和返回信息有中文和英文
 
+[0.3.0]: https://github.com/Taoshuke/where-it-went/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Taoshuke/where-it-went/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Taoshuke/where-it-went/releases/tag/v0.1.0

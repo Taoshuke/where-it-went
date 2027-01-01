@@ -4,12 +4,16 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2027-01-01
 
 ### Added
 
 - The software card on the home page is now Subscriptions. It lists only the ones still active, with separate totals for monthly and yearly plans, the price of each and the next payment date. Stopped ones are greyed out in the details, where you can open every payment
 - Subscriptions that are not recognized can be listed under `[[subscriptions]]` in `rules.toml`; add `ended = true` to those you no longer renew
+
+### Changed
+
+- Subscriptions now sit right below the cards. Largest transactions moved to the bottom and shows as many rows as fit, so both columns always end level
 
 ## [0.2.0] - 2026-12-25
 
@@ -48,5 +52,6 @@ First release.
 - One-line install with `uvx`; `demo` opens the example book
 - Page, settings files and messages in English and Chinese
 
+[0.3.0]: https://github.com/Taoshuke/where-it-went/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Taoshuke/where-it-went/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Taoshuke/where-it-went/releases/tag/v0.1.0
