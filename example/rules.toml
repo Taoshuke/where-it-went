@@ -97,3 +97,15 @@
 "州税" = ['^州税(?= |$)']
 "本地车行" = ['^本地车行(?= |$)']
 "本地修车店" = ['^本地修车店(?= |$)']
+
+[[subscriptions]]
+name = "Google"
+match = '^google(?= |$)'
+
+[[subscriptions]]
+name = "OpenAI"
+match = '^openai(?= |$)'
+
+[[subscriptions]]
+name = "Anthropic"
+match = '^anthropic(?= |$)'

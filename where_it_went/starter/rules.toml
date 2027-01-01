@@ -22,3 +22,9 @@ ignore_payees = []
 [merchants]
 # 页面上显示的商家名称，不写就从描述里自动整理
 # "Joe 小馆" = ['joe.s diner']
+
+# 首页「长期订阅」认不出的写在这里，every 不写就是每月。不再续订的加一行 ended = true
+# [[subscriptions]]
+# name = "Joe 会员"
+# match = 'joe.s club'
+# every = "year"

@@ -73,6 +73,9 @@ class Rules:
         self.visited = [(re.compile(v["match"]), [v["city"]] if isinstance(v["city"], str) else v["city"], str(v.get("since", "")), str(v.get("until", "9999"))) for v in mine.get("visited", [])]
         # 用人民币付的、想按当天汇率算成美元的消费，汇率写在账本的 rates.csv，每行是日期和一美元合多少人民币
         self.dollars = [(re.compile(v["match"]), str(v.get("since", "")), str(v.get("until", "9999"))) for v in mine.get("in_dollars", [])]
+        self.subscriptions = [{**s, "match": re.compile(s["match"])} for s in mine.get("subscriptions", []) + common["subscriptions"]]
+        if wrong := [s["name"] for s in self.subscriptions if s.get("every", "month") not in ("month", "year")]:
+            raise ValueError(L(f"rules.toml 的 subscriptions 里 {items(wrong)} 的 every 只能是 month 或 year", f"rules.toml: every must be month or year for {items(wrong)} under subscriptions"))
         self.owner = [n.lower() for n in owner]
         self.ignored = [n.lower() for n in mine.get("ignore_payees", [])]
         self.returned = mine.get("returned", [])
@@ -152,6 +155,10 @@ class Rules:
     def in_dollars(self, desc, day):
         t = desc.lower()
         return any(since <= day <= until and p.search(t) for p, since, until in self.dollars)
+
+    def subscription(self, desc, day):
+        t = desc.lower()
+        return next((s["name"] for s in self.subscriptions if str(s.get("since", "")) <= day <= str(s.get("until", "9999")) and s["match"].search(t)), None)
 
     def city(self, desc, day):
         """用户写明的城市，形如 ["Austin TX"]，车票机票有好几座。写明没去的是空列表，没写就返回空。"""

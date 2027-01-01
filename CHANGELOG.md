@@ -4,6 +4,13 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [未发布]
+
+### 新增
+
+- 首页的「软件与订阅」换成「长期订阅」，只列还在订的，写明每月合计、每项金额和下次扣款日。已停的在明细里灰色显示，可以点开看每一笔
+- 认不出的订阅可以在 `rules.toml` 的 `[[subscriptions]]` 里写明，不再续订的写 `ended = true`
+
 ## [0.2.0] - 2026-12-25
 
 ### 新增

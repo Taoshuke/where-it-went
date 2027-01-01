@@ -103,11 +103,27 @@ def english(book, data):
     return {**data, "tx": tx, "accts": accts, "cities": cities, "lang": "en", "names": shown}
 
 
+def plans(rules, tx, held, cur, asof):
+    """长期订阅：按年付的，或者至少三个月扣过款的。到了日子又过了宽限期还没扣，就算停了。"""
+    out = []
+    for name, found in held.items():
+        told = {k: v for s in reversed(rules.subscriptions) if s["name"] == name for k, v in s.items()}
+        every, paid = told.get("every", "month"), [tx[i] for i in found if tx[i][5] > 0]
+        if not paid or every == "month" and len({t[0][:7] for t in paid}) < 3:
+            continue
+        last = max(t[0] for t in paid)
+        latest = [t for t in paid if t[0] == last]
+        price = cents(Decimal(str(told["price"]))) if "price" in told else sum(t[5] for t in latest)
+        late = (date.fromisoformat(asof) - date.fromisoformat(last)).days
+        out.append({"name": name, "every": every, "price": price, "cur": "USD" if len(latest[0]) > 7 else cur[latest[0][1]], "last": last, "start": str(told.get("start", last)), "live": not told.get("ended") and late <= (395 if every == "year" else 41), "tx": found})
+    return out
+
+
 def payload(book, conf, rules, rows, asof):
     places, cities, index, rate = Places(book), [], {}, exchange(book)
     order = {a["id"]: i for i, a in enumerate(conf["accounts"])}
     cur = [currency(a) for a in conf["accounts"]]
-    tx = []
+    tx, held = [], {}
     for r in rows:
         if r["kind"] != "支出":
             continue
@@ -134,9 +150,11 @@ def payload(book, conf, rules, rows, asof):
             paid = tx[-1][5]
             tx[-1][5] = int((paid / rate(r["date"])).to_integral_value(ROUND_HALF_UP))
             tx[-1].append(paid)
+        if name := rules.subscription(r["desc"], r["date"]):
+            held.setdefault(name, []).append(len(tx) - 1)
     accounts = [{"name": a["name"], "no": a.get("last4", ""), "color": a.get("color") or COLORS[i % len(COLORS)], "cur": cur[i], "sign": SYMBOLS[cur[i]]} for i, a in enumerate(conf["accounts"])]
     subs = {n: cat for cat, names in rules.subs.items() for n, _ in names}
-    data = {"years": sorted({r["date"][:4] for r in rows}), "subs": subs, "accts": accounts, "tx": tx, "asof": asof, "map": MAP, "cities": cities, "lang": "zh", "names": {}}
+    data = {"years": sorted({r["date"][:4] for r in rows}), "subs": subs, "accts": accounts, "tx": tx, "asof": asof, "map": MAP, "cities": cities, "lang": "zh", "names": {}, "plans": plans(rules, tx, held, cur, asof)}
     data["rates"], data["no_rate"] = daily(data, rate)
     return data
 

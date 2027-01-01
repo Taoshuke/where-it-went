@@ -369,6 +369,19 @@ class Page(Temp):
         self.assertEqual(len(en["cities"]), len(data["cities"]))
         self.assertNotRegex(html, r"__DATA__|/\*(STYLE|SCRIPT)\*/|https?://(?!www\.w3\.org)")
 
+    def test_subscriptions(self):
+        (self.dir / "rules.toml").write_text('[[subscriptions]]\nname = "Gym"\nmatch = "^gym"\n[[subscriptions]]\nname = "Domain"\nmatch = "^domain"\nevery = "year"\nended = true\n', encoding="utf-8")
+        rules = Rules(self.dir, [])
+        rows = [("2026-09-05", "GYM", 900), ("2026-10-05", "GYM", 900), ("2026-11-05", "GYM", 1000), ("2026-11-05", "GYM", 200), ("2026-11-08", "GYM", -200),
+                ("2026-06-01", "DOMAIN", 1500), ("2026-11-01", "NETFLIX.COM", 1799), ("2026-02-01", "GOLD ANNUAL SUB", 5000)]
+        held = {}
+        for i, (day, desc, _) in enumerate(rows):
+            held.setdefault(rules.subscription(desc, day), []).append(i)
+        tx = [[day, 0, "", "", desc, v, []] for day, desc, v in rows]
+        seen = lambda asof: {p["name"]: (p["price"], p["live"], len(p["tx"])) for p in page.plans(rules, tx, held, ["USD"], asof)}
+        self.assertEqual(seen("2026-12-10"), {"Gym": (1200, True, 5), "Domain": (1500, False, 1), "Robinhood Gold": (5000, True, 1)})
+        self.assertFalse(seen("2027-01-10")["Gym"][1])
+
     def test_english_page_has_no_chinese_left(self):
         book = self.dir / "book"
         shutil.copytree(ROOT / "example", book, ignore=shutil.ignore_patterns("output"))

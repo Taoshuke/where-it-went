@@ -195,7 +195,19 @@ function travel(l){
   draw();
   return el('section',{className:'box go grow o5'},el('div',{className:'head'},ttl(cs+(land.size>1?L(`，${land.size} 个国家和地区`,`, ${land.size} countries and regions`):st.size>1?L(`，${st.size} 个州`,`, ${st.size} states`):L(`，都在${[...st][0]}`,`, ${[...st][0]}`)),()=>sheet(L('去过的城市','Cities'),[summary([...new Set(g.flatMap(x=>x.l))]),panel(cs,230,[...g].sort((a,b)=>b.v-a.v).map(x=>({k:x.c.n,s:x.c.s+C+cnt(x.l.length),l:x.l,f:()=>view(cn(x),x.l)})))])),S.y&&el('span',{className:'mute'},L('棕色点是其他年份','Brown dots are other years'))),el('div',{className:'mapw'},s,tip,el('div',{className:'zoom'},plus,minus,home)),PH()?el('div',{},g.map(x=>el('button',{className:'li',onclick:()=>view(cn(x),x.l)},el('span',{className:'cut'},x.c.n,el('small',{},x.c.s)),N(cnt(x.l.length))))):el('div',{},g.slice(0,9).map((x,i)=>{const n=li(x.c.n,cnt(x.l.length),()=>view(cn(x),x.l));n.onpointerenter=e=>{if(e.pointerType!=='touch')say([{x,i}])};n.onpointerleave=()=>say();return n})));
 }
-function soft(l){const s=l.filter(t=>t.g==='软件与订阅'),g=by(s,'b').filter(x=>x.v>0);return g.length?el('section',{className:'box soft o7'},head(L('软件与订阅','Subscriptions'),pay(s,R),()=>view(nm('软件与订阅'),s)),g.slice(0,12).map((x,i)=>el('button',{className:'app',style:`--h:${(248+i*47)%360}`,onclick:()=>view(x.k,x.l)},el('i',{'aria-hidden':'true'},x.k[0].toUpperCase()),el('b',{className:'cut'},x.k),N(pay(x.l))))):null}
+// 在订的只看现在，不随年份变；选了一张卡，就只列最近一次从这张卡扣的
+const plans=()=>DATA.plans.map(p=>{const l=p.tx.map(i=>TX[i]),y=p.every==='year';return{...p,k:nm(p.name),l,y,m:p.price/(y?12:1),next:due(p.start,y?12:1),on:l.filter(t=>t.v>0&&t.d===p.last).at(-1)}}).filter(p=>mine(p.on)).sort((a,b)=>b.m/PER_USD[b.cur]-a.m/PER_USD[a.cur]);
+// 从上次扣款往后推到今天或以后，月底的日子在短的月份里取最后一天
+function due(last,step){const t=new Date,now=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;for(let n=step;;n+=step){const k=ymAdd(last.slice(0,7),n),d=`${k}-${String(Math.min(+last.slice(8),new Date(+k.slice(0,4),+k.slice(5),0).getDate())).padStart(2,'0')}`;if(d>=now)return d}}
+const each=(ps,n)=>CURS.filter(q=>ps.some(p=>p.cur===q)).map(q=>part(fmt(ps.filter(p=>p.cur===q).reduce((s,p)=>s+p.m*n,0),q),q)),per=y=>el('small',{},y?L('/年','/yr'):L('/月','/mo'));
+const plan=(p,i,sub)=>el('button',{className:'app'+(p.live?'':' off'),style:`--h:${(248+i*47)%360}`,onclick:()=>view(p.k,p.l)},el('i',{'aria-hidden':'true'},p.k[0].toUpperCase()),el('span',{className:'w'},el('b',{className:'cut'},p.k),el('small',{className:'cut'},sub)),p.live?el('span',{className:'n'},fmt(p.price,p.cur),per(p.y)):N(pay(p.l)));
+const soon=p=>L('下次 ','Next ')+(+p.next.slice(0,4)>new Date().getFullYear()?long:day)(p.next);
+function soft(){const ps=plans(),on=ps.filter(p=>p.live);return on.length?el('section',{className:'box soft o7'},el('div',{className:'head'},ttl(L('长期订阅','Subscriptions'),()=>planSheet(ps)),el('span',{className:'n'},each(on,1),per())),on.map((p,i)=>plan(p,i,soon(p)))):null}
+function planSheet(ps){const on=ps.filter(p=>p.live),off=ps.filter(p=>!p.live).sort((a,b)=>b.last.localeCompare(a.last)),from=p=>p.l.map(t=>t.ym).sort()[0];
+  const group=(t,l,sub,c='')=>l.length>0&&el('section',{className:'pan2 subs '+c},el('h2',{},t),el('div',{className:'grid'},l.map((p,i)=>plan(p,i,sub(p)))));
+  sheet(L('长期订阅','Subscriptions'),[el('section',{className:'box hero'},el('div',{className:'sumrow'},el('div',{},el('div',{className:'mute'},L('平均每月','Per month')),el('div',{className:'n big'},each(on,1))),el('div',{className:'facts'},stat(L('一年合计','Per year'),each(on,12)),stat(L('在订','Active'),on.length)))),
+    group(L('在订','Active'),on,soon),
+    group(L('已停','Stopped'),off,p=>from(p)===p.last.slice(0,7)?ymText(from(p)):L(`${ymText(from(p))}到${ymText(p.last.slice(0,7))}`,`${ymText(from(p))} to ${ymText(p.last.slice(0,7))}`),'gone')])}
 
 const row=t=>el(PH()?'button':'div',{className:'tx',style:`--h:${hue(t.c)}`,onclick:PH()?()=>view(t.b,pick().filter(x=>x.b===t.b)):null},el('span',{className:'ic'},ico(t.c)),el('span',{className:'w'},el('b',{className:'cut',title:t.raw},t.b),el('small',{className:'cut'},el('span',{className:'dot',style:`background:${TONE[t.a]}`}),day(t.d)+C+card(t.a)+(t.p.length>1?C+t.p.map(p=>cities[p].n).join(L(' 到 ',' to ')):'')+(t.o==null?'':C+L('原付 ','paid ')+fmt(t.o,'CNY')))),N((t.back||t.v<0?L('退 ','Refund '):'')+fmt(Math.abs(t.v),t.q),t.back||t.v<0?'ref':''));
 // 手机上一个月一段，月份和合计滑动时停在顶上。滑到哪里才画到哪里
@@ -281,7 +293,7 @@ function render(){document.documentElement.style.setProperty('--ac',accent());
   const logo=()=>{const s=$('logo').content.firstElementChild.cloneNode(true);if(!EN)return[s];s.setAttribute('viewBox','0 0 512 512');s.setAttribute('aria-hidden','true');return[s,'Where it went']};
   if(PH())return phone(l,logo,y);
   $('app').replaceChildren(el('nav',{className:'bar','aria-label':L('年份','Year')},el('h1',{},...logo()),[null,...years].map(k=>el('button',{'aria-pressed':S.y===k,onclick:()=>set({y:k})},k||L('全部','All'))),el('div',{className:'tail'},el('p',{className:'mute'},L('更新到 ','Updated ')+long(asof)),el('button',{className:'lang',lang:L('en','zh'),'aria-label':L('Switch to English','切换到中文'),onclick:swap},L('EN','中文')))),
-    el('div',{className:'page'},el('div',{className:'l'},[hero(l),cats(l),travel(l),eat(l)]),el('div',{className:'r'},[wallet(),slip(l),soft(l)])),
+    el('div',{className:'page'},el('div',{className:'l'},[hero(l),cats(l),travel(l),eat(l)]),el('div',{className:'r'},[wallet(),slip(l),soft()])),
     el('div',{className:'txh'},el('div',{},el('h2',{},L('每一笔','All transactions')),el('span',{className:'mute',id:'cnt'})),el('input',{id:'q',type:'search',value:S.q,placeholder:L('搜商家、类别或银行卡','Search merchants, categories or cards'),'aria-label':L('搜商家、类别或银行卡','Search merchants, categories or cards'),oninput:e=>{S.q=e.target.value;drawList()}})),el('div',{id:'list'}));
   fit();drawList();scrollTo(0,y);
 }
@@ -345,7 +357,7 @@ function phone(l,logo,y){
   history.replaceState(history.state,'',here());
   const go=t=>{if(t===S.t)return scrollTo({top:0,behavior:'smooth'});spot[S.t]=scrollY;S.t=t;render();scrollTo(0,spot[t]||0)};
   const find=S.t==='list'&&el('input',{id:'q',type:'search',enterKeyHint:'search',value:S.q,placeholder:L('搜商家、类别或银行卡','Search merchants, categories or cards'),'aria-label':L('搜商家、类别或银行卡','Search merchants, categories or cards'),oninput:e=>{S.q=e.target.value;drawList();if(scrollY>$('top').offsetTop)scrollTo(0,$('top').offsetTop)}});
-  const body={home:()=>[hero(l),wallet(),slip(l)],kinds:()=>[cats(l),eat(l),soft(l)],map:()=>[travel(l)||el('p',{className:'none'},L('没有带地点的支出。','No spending with a place.'))],list:()=>[el('p',{className:'mute',id:'cnt'}),el('div',{id:'list'})]}[S.t]();
+  const body={home:()=>[hero(l),wallet(),slip(l)],kinds:()=>[cats(l),eat(l),soft()],map:()=>[travel(l)||el('p',{className:'none'},L('没有带地点的支出。','No spending with a place.'))],list:()=>[el('p',{className:'mute',id:'cnt'}),el('div',{id:'list'})]}[S.t]();
   $('app').replaceChildren(el('header',{className:'brand'},el('h1',{},...logo()),el('p',{className:'mute'},L('更新到 ','Updated ')+day(asof)),el('button',{className:'lang',lang:L('en','zh'),'aria-label':L('Switch to English','切换到中文'),onclick:swap},L('EN','中文'))),
     el('div',{id:'top'},el('nav',{className:'yrs','aria-label':L('年份','Year')},[null,...years].map(k=>el('button',{'aria-pressed':S.y===k,onclick:()=>set({y:k})},k||L('全部','All')))),S.a!=null&&el('button',{className:'only',style:`--c:${TONE[S.a]}`,'aria-label':L('看全部银行卡','Show all cards'),onclick:()=>set({a:null})},el('span',{className:'cut'},L('只看 ','Only ')+card(S.a)),arrow('M6 6l12 12M18 6L6 18')),find),
     el('div',{className:'page'},body),

@@ -204,3 +204,67 @@ no_place = ['american air', 'delta air', 'united airl', 'flexcar', 'minutekey']
 "Stop & Shop" = ['stop & shop']
 "JMart" = ['jmart']
 "HungryPanda" = ['hungrypanda']
+
+# 长期订阅。every 不写就是每月，按年付的写 "year"
+[[subscriptions]]
+name = "Claude"
+match = 'claude(\.ai)? sub'
+
+[[subscriptions]]
+name = "ChatGPT"
+match = 'chatgpt s'
+
+[[subscriptions]]
+name = "Google One"
+match = 'google[ *]one|g1ai'
+
+[[subscriptions]]
+name = "Notion"
+match = '^notion'
+
+[[subscriptions]]
+name = "Apple"
+match = 'apple\.com/bill'
+
+[[subscriptions]]
+name = "Telegram Premium"
+match = 'google \*telegram'
+every = "year"
+
+[[subscriptions]]
+name = "Robinhood Gold"
+match = 'gold annual'
+every = "year"
+
+[[subscriptions]]
+name = "Amazon Prime"
+match = 'amazon prime'
+
+[[subscriptions]]
+name = "Walmart+"
+match = 'walmart\+'
+every = "year"
+
+[[subscriptions]]
+name = "US Mobile"
+match = 'us ?mobile'
+
+[[subscriptions]]
+name = "Netflix"
+match = 'netflix'
+
+[[subscriptions]]
+name = "Spotify"
+match = 'spotify'
+
+[[subscriptions]]
+name = "YouTube Premium"
+match = 'youtube ?premium'
+
+[[subscriptions]]
+name = "Disney+"
+match = 'disney ?(\+|plus)'
+
+[[subscriptions]]
+name = "Hulu"
+match = 'hulu'
