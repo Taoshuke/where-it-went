@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- The software card on the home page is now Subscriptions. It lists only the ones still active, with the monthly total, the price of each and the next payment date. Stopped ones are greyed out in the details, where you can open every payment
+- The software card on the home page is now Subscriptions. It lists only the ones still active, with separate totals for monthly and yearly plans, the price of each and the next payment date. Stopped ones are greyed out in the details, where you can open every payment
 - Subscriptions that are not recognized can be listed under `[[subscriptions]]` in `rules.toml`; add `ended = true` to those you no longer renew
 
 ## [0.2.0] - 2026-12-25

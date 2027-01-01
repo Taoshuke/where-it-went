@@ -134,7 +134,7 @@ function cats(l){
 }
 // 子类只有一两个时，直接列商家更有用
 const groupTile=(x,tot)=>x.l.length?tile(x.k,x.c,x.h,x.l,tot,...(x.subs.length>2?[x.subs,'类']:[by(x.l,'b'),unit(x.l)])):el('div',{className:'cat idle',style:`--h:${x.h}`},el('div',{className:'ti'},ico(x.c),el('span',{},x.k)),el('p',{},L('没有支出','No spending')));
-function slip(l,n=PH()?5:30,when=full){const g=l.filter(t=>t.v>0).sort((a,b)=>wt(b)-wt(a));return g.length?el('section',{className:'box slip o4'},head(L('最大的几笔','Largest transactions'),null,()=>sheet(L('从大到小','Largest first'),[summary(g),panel(L('每一笔','All transactions'),40,g.map(t=>({k:t.b,s:full(t.d)+C+card(t.a),l:[t],f:()=>view(t.b,l.filter(x=>x.b===t.b))})))])),g.slice(0,n).map(t=>el('button',{className:'li',onclick:()=>view(t.b,l.filter(x=>x.b===t.b))},el('span',{className:'cut'},t.b,el('small',{},when(t.d)+C+card(t.a))),N(fmt(t.v,t.q))))):null}
+function slip(l,n=PH()?5:40,when=full){const g=l.filter(t=>t.v>0).sort((a,b)=>wt(b)-wt(a));return g.length?el('section',{className:'box slip o7'},head(L('最大的几笔','Largest transactions'),null,()=>sheet(L('从大到小','Largest first'),[summary(g),panel(L('每一笔','All transactions'),40,g.map(t=>({k:t.b,s:full(t.d)+C+card(t.a),l:[t],f:()=>view(t.b,l.filter(x=>x.b===t.b))})))])),g.slice(0,n).map(t=>el('button',{className:'li',onclick:()=>view(t.b,l.filter(x=>x.b===t.b))},el('span',{className:'cut'},t.b,el('small',{},when(t.d)+C+card(t.a))),N(fmt(t.v,t.q))))):null}
 function eat(l){
   const e=l.filter(t=>['超市与食品','餐饮'].includes(t.g)),buy=e.filter(t=>t.v>0),shop=buy.filter(t=>t.g==='超市与食品').length;if(!buy.length)return null;
   const g=by(buy,'b').sort((a,b)=>b.l.length-a.l.length||b.v-a.v).slice(0,10),mx=g[0].l.length;
@@ -202,7 +202,7 @@ function due(last,step){const t=new Date,now=`${t.getFullYear()}-${String(t.getM
 const each=(ps,n)=>CURS.filter(q=>ps.some(p=>p.cur===q)).map(q=>part(fmt(ps.filter(p=>p.cur===q).reduce((s,p)=>s+p.m*n,0),q),q)),per=y=>el('small',{},y?L('/年','/yr'):L('/月','/mo'));
 const plan=(p,i,sub)=>el('button',{className:'app'+(p.live?'':' off'),style:`--h:${(248+i*47)%360}`,onclick:()=>view(p.k,p.l)},el('i',{'aria-hidden':'true'},p.k[0].toUpperCase()),el('span',{className:'w'},el('b',{className:'cut'},p.k),el('small',{className:'cut'},sub)),p.live?el('span',{className:'n'},fmt(p.price,p.cur),per(p.y)):N(pay(p.l)));
 const soon=p=>L('下次 ','Next ')+(+p.next.slice(0,4)>new Date().getFullYear()?long:day)(p.next);
-function soft(){const ps=plans(),on=ps.filter(p=>p.live);return on.length?el('section',{className:'box soft o7'},el('div',{className:'head'},ttl(L('长期订阅','Subscriptions'),()=>planSheet(ps)),el('span',{className:'n'},each(on,1),per())),[on.filter(p=>!p.y),on.filter(p=>p.y)].filter(g=>g.length).map(g=>el('div',{className:'term'},g.map(p=>plan(p,on.indexOf(p),soon(p)))))):null}
+function soft(){const ps=plans(),on=ps.filter(p=>p.live),terms=[on.filter(p=>!p.y),on.filter(p=>p.y)].filter(g=>g.length);return on.length?el('section',{className:'box soft o4'},el('div',{className:'head'},ttl(L('长期订阅','Subscriptions'),()=>planSheet(ps)),el('span',{className:'n sums'},terms.map(g=>el('span',{},each(g,g[0].y?12:1),per(g[0].y))))),terms.map(g=>el('div',{className:'term'},g.map(p=>plan(p,on.indexOf(p),soon(p)))))):null}
 function planSheet(ps){const on=ps.filter(p=>p.live),off=ps.filter(p=>!p.live).sort((a,b)=>b.last.localeCompare(a.last)),from=p=>p.l.map(t=>t.ym).sort()[0];
   const group=(t,l,sub,c='')=>l.length>0&&el('section',{className:'pan2 subs '+c},el('h2',{},t),el('div',{className:'grid'},l.map(p=>plan(p,on.indexOf(p),sub(p)))));
   sheet(L('长期订阅','Subscriptions'),[el('section',{className:'box hero'},el('div',{className:'sumrow'},el('div',{},el('div',{className:'mute'},L('平均每月','Per month')),el('div',{className:'n big'},each(on,1))),el('div',{className:'facts'},stat(L('一年合计','Per year'),each(on,12)),stat(L('在订','Active'),on.length)))),
@@ -293,7 +293,7 @@ function render(){document.documentElement.style.setProperty('--ac',accent());
   const logo=()=>{const s=$('logo').content.firstElementChild.cloneNode(true);if(!EN)return[s];s.setAttribute('viewBox','0 0 512 512');s.setAttribute('aria-hidden','true');return[s,'Where it went']};
   if(PH())return phone(l,logo,y);
   $('app').replaceChildren(el('nav',{className:'bar','aria-label':L('年份','Year')},el('h1',{},...logo()),[null,...years].map(k=>el('button',{'aria-pressed':S.y===k,onclick:()=>set({y:k})},k||L('全部','All'))),el('div',{className:'tail'},el('p',{className:'mute'},L('更新到 ','Updated ')+long(asof)),el('button',{className:'lang',lang:L('en','zh'),'aria-label':L('Switch to English','切换到中文'),onclick:swap},L('EN','中文')))),
-    el('div',{className:'page'},el('div',{className:'l'},[hero(l),cats(l),travel(l),eat(l)]),el('div',{className:'r'},[wallet(),slip(l),soft()])),
+    el('div',{className:'page'},el('div',{className:'l'},[hero(l),cats(l),travel(l),eat(l)]),el('div',{className:'r'},[wallet(),soft(),slip(l)])),
     el('div',{className:'txh'},el('div',{},el('h2',{},L('每一笔','All transactions')),el('span',{className:'mute',id:'cnt'})),el('input',{id:'q',type:'search',value:S.q,placeholder:L('搜商家、类别或银行卡','Search merchants, categories or cards'),'aria-label':L('搜商家、类别或银行卡','Search merchants, categories or cards'),oninput:e=>{S.q=e.target.value;drawList()}})),el('div',{id:'list'}));
   fit();drawList();scrollTo(0,y);
 }
